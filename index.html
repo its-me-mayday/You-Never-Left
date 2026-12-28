@@ -52,7 +52,11 @@ body.bianco #say{color:#101416;text-shadow:0 0 8px #fff,0 0 16px #fff}
 #doc>div{width:min(100%,660px);border:3px double #c8d0b8;background:#060a10ee;padding:16px 20px;font-size:24px;line-height:1.15}
 #doc h3{margin:0 0 6px;font:400 27px/1 VT323,monospace;color:var(--acid)}#doc i{display:block;font-style:normal;color:var(--dim);margin-top:10px}
 @media (max-width:600px){#hud,#osd{font-size:20px}#act{bottom:max(62px,11%)}#doc>div{font-size:21px}#say{top:19%}}
+#tasti{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);color:#f0f4e8;text-shadow:2px 2px 0 #000;pointer-events:none;white-space:nowrap;transition:opacity .8s}#tasti kbd{font:inherit;border:1px solid #e6efe699;padding:0 8px;margin:0 6px 0 16px}
+#clic{position:fixed;left:50%;top:56%;transform:translateX(-50%);color:var(--acid);text-shadow:2px 2px 0 #000;pointer-events:none;white-space:nowrap}
+.lock{cursor:none}
 </style>
+<div id="tasti" hidden><kbd style="margin-left:0">WASD</kbd>cammina<kbd>Mouse</kbd>guarda<kbd>E</kbd>agisci<kbd>Maiusc</kbd>più veloce<kbd>F</kbd>schermo intero</div><div id="clic" hidden>Clicca per guardarti intorno</div>
 <div id="hud" hidden><span id="hudT"></span><b id="hudO"></b><span id="sig"></span></div><div id="osd" hidden>PLAY &#9658;<br>28 DIC 1997<br>23:40:<span id="osdS">00</span></div>
 <div id="dot" hidden></div><div id="stick" hidden><i></i></div>
 <div id="say" role="status"></div>
@@ -79,6 +83,10 @@ label{display:block;margin:12px 0}label.c{display:flex;gap:12px;align-items:cent
 input[type=range]{display:block;width:100%;height:40px;accent-color:var(--acid)}input[type=checkbox]{width:24px;height:24px;accent-color:var(--acid)}
 #end dl{display:grid;grid-template-columns:1fr auto;gap:8px 18px;margin:0 0 16px}#end dd{margin:0;text-align:right;color:var(--acid)}
 #end p.v{font:34px/1.1 'Reenie Beanie',cursive;margin:14px 0}
+@media (min-width:1200px) and (min-height:680px){body{font-size:27px}button{font-size:28px;min-height:56px}#hud,#osd{font-size:32px;left:42px}#hud{top:34px;right:220px}#osd{bottom:36px}#menuB{top:32px;right:38px;font-size:25px}
+ #say{font-size:clamp(46px,3.3vw,72px);top:15%}#callP{font-size:clamp(60px,4.4vw,92px)!important}#call button{width:520px}#act{font-size:31px;padding:12px 30px;bottom:12%}#tasti{bottom:36px}
+ #doc{padding:42px}#doc>div{width:min(100%,900px);font-size:33px;padding:24px 30px}#doc h3{font-size:38px}.scr>div{width:min(100%,720px)}#menu>div{width:min(100%,900px)}h2{font-size:82px}.dim{font-size:25px}#end p.v{font-size:44px}
+ .scr{padding:48px 8vw}#home>div{width:min(100%,960px);margin:auto auto auto 0}#home{background:linear-gradient(90deg,#03090bd9,#03090b66 55%,#03090b00)}#home h1{font-size:clamp(130px,11.5vw,230px)}#home .gr{font-size:clamp(60px,5vw,96px)}#home .m button{font-size:42px;padding-left:44px}#dot{width:6px;height:6px}}
 @media (max-height:520px){#home h1{font-size:52px}#home h1 span{display:inline}#home h1 span+span{margin:0 0 0 .3em}#home .gr{font-size:28px;margin-top:0}#home p.ob{margin-top:8px;font-size:18px}#home .m{margin-top:4px;grid-auto-flow:column;gap:22px}h2{font-size:38px}#call p{min-height:0;font-size:32px}.scr{padding:14px 24px}#call{gap:8px}#call button{min-height:44px;padding:6px}}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rovina" x="-5%" y="-10%" width="110%" height="125%"><feTurbulence type="fractalNoise" baseFrequency=".035 .12" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".5 .06" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6"/><feComposite in="d" operator="in"/></filter></svg>
@@ -95,8 +103,8 @@ input[type=range]{display:block;width:100%;height:40px;accent-color:var(--acid)}
 <label>Volume<input type="range" id="vol" min="0" max="100" value="80"></label>
 <label class="c"><input type="checkbox" id="fxM" checked> Lampi e distorsioni</label>
 <label class="c"><input type="checkbox" id="ret" checked> Immagine 1997</label>
-<p class="dim">Telefono: pollice sinistro per camminare, destro per guardare. Computer: WASD o frecce, mouse, E per agire, Maiusc per andare più veloce, P per la pausa.</p>
-<div class="row"><button id="cont" class="go">Riprendi</button><button id="quit">Esci</button></div>
+<p class="dim">Telefono: pollice sinistro per camminare, destro per guardare. Computer: WASD o frecce, mouse, E per agire, Maiusc per andare più veloce, P per la pausa, F per lo schermo intero.</p>
+<div class="row"><button id="cont" class="go">Riprendi</button><button id="full">Schermo intero</button><button id="quit">Esci</button></div>
 </div></div>
 <div id="end" class="scr" hidden><div><h2 id="endT"></h2><dl id="stats"></dl><p class="v" id="endV"></p><div class="row"><button id="again" class="go">Rientra</button><button id="titolo">Menu</button></div></div></div>
 
@@ -124,8 +132,8 @@ const cam=new T.PerspectiveCamera(72,1,.06,60);cam.rotation.order='YXZ';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const RTo={minFilter:T.LinearFilter,magFilter:T.LinearFilter};
 const mkRT=(w,h,ms)=>{const t=ms&&R.capabilities.isWebGL2?new T.WebGLMultisampleRenderTarget(w,h,RTo):new T.WebGLRenderTarget(w,h,RTo);t.texture.encoding=T.sRGBEncoding;return t};
-const dim=new T.Vector2();let rtS,rtF=[],rtM,pr=Math.min(devicePixelRatio||1,touch?1.4:1.5);
-function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(pr);R.setSize(w,h,false);const H=retro?(w<h?440:340):Math.max(2,h*pr|0),W=retro?Math.round(H*w/h):Math.max(2,w*pr|0);
+const dim=new T.Vector2();let rtS,rtF=[],rtM,pr=Math.min(devicePixelRatio||1,touch?1.4:retro?2:1.5);
+function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(pr);R.setSize(w,h,false);const hb=Math.floor(h*pr),H=retro?Math.max(2,Math.round(hb/Math.max(2,Math.round(hb/(w<h?440:500))))):Math.max(2,h*pr|0),W=retro?Math.round(H*w/h):Math.max(2,w*pr|0);
   [rtS,rtM,...rtF].forEach(r=>r&&r.dispose());rtS=mkRT(W,H,true);rtM=mkRT(W>>1,H>>1);rtF=[mkRT(W,H),mkRT(W,H)];if(retro)rtF.forEach(t=>t.texture.magFilter=T.NearestFilter);dim.set(W,H);cam.aspect=w/h;cam.fov=w<h?78:70;cam.updateProjectionMatrix()}
 size();addEventListener('resize',size);
 
@@ -498,10 +506,10 @@ function dialog(){const a=S,L=a.stops.slice().sort((x,y)=>y[3]-x[3])[0],b=a.back
  if(round===2)return['Le avevi spente. Ne sei sicuro.','Anche lui ne era sicuro.',{q:'A chi somigliava?',a:[['A me',['No.','Sei tu che somigli a lui.']],['A nessuno',['Ha la tua divisa.','Quando te la sei messa?']],['Non l\'ho visto',seen>0?[`L'hai guardato per ${plur(seen,'secondo','secondi')}.`]:['Lui ha visto te.']]]},b?`Questa volta ti sei voltato ${plur(b,'volta','volte')}. Stai imparando.`:'Questa volta non ti sei mai voltato. Peccato.'];
  if(round===3)return['Hai le mani asciutte. Guardale.',{q:'Quanto sei rimasto sott\'acqua?',a:[['Pochi secondi',['Qui sono le 23:40.','Fai tu il conto.']],['Non c\'era acqua',['E allora che cosa hai nei polmoni?']],['Sono ancora lì',['Allora chi sta rispondendo al telefono?']]]},'Stanotte non sei solo. Riaccendi le luci, così li conti.'];
  const n=S.count||12;return['Sono tutti rientrati.',{q:'Quanti erano in acqua?',a:[['Undici',['Dodici. Uno si era voltato.']],['Dodici',['Esatto.','Il tredicesimo sei tu.']],['Tredici',['Dodici.','A meno che tu non ti sia contato.']]]},'In cabina c\'è un posto libero.','È il tuo.']}
-function call(q,end){st='call';callQ=q.slice();callEnd=end;$('call').hidden=false;$('act').hidden=true;$('say').style.opacity=0;if(document.pointerLockElement)document.exitPointerLock();next()}
+function call(q,end){st='call';callQ=q.slice();callEnd=end;$('call').hidden=false;$('act').hidden=true;$('say').style.opacity=0;if(document.pointerLockElement&&q.some(x=>x.q))document.exitPointerLock();next()}
 function next(){const s=callQ.shift();for(let i=0;i<3;i++)$('a'+i).hidden=true;if(s===undefined){$('call').hidden=true;st='play';const e=callEnd;callEnd=null;e&&e();return}
   const t=s.q||s;graffia($('callP'),t);whisper(t,.26,0);callMin=.45;callT=s.q?1e9:1.9+t.length*.052;callAsk=s.q?s:null;
-  if(s.q)s.a.forEach((o,i)=>{const b=$('a'+i);b.hidden=false;b.textContent=o[0];b.onclick=e=>{e.stopPropagation();if(callMin>0||callAsk!==s)return;clack(.3);answers.push(o[0]);if(s.pick)s.pick(o[0]);callQ.unshift(...(o[1]||[]));next()}})}
+  if(s.q)s.a.forEach((o,i)=>{const b=$('a'+i);b.hidden=false;b.textContent=o[0];b.onclick=e=>{e.stopPropagation();if(callMin>0||callAsk!==s)return;clack(.3);if(!touch)lockP();answers.push(o[0]);if(s.pick)s.pick(o[0]);callQ.unshift(...(o[1]||[]));next()}})}
 let callAsk=null;$('call').addEventListener('click',()=>{if(!callAsk&&callMin<=0)next()});
 
 function endRound(){const s={...S,ans:answers};R1=R1||{stops:[],back:0,seen:0,t:0,still:0};R1.stops=[...R1.stops,...S.stops].slice(-60);R1.back+=S.back;R1.seen+=S.seen;R1.t+=S.t;R1.still+=S.still;recs[round]=rec;
@@ -527,12 +535,13 @@ function finish(kind){const B=kind==='B';st='end';turn=null;ghostOff();black(0,4
 
 /* ───────── comandi ───────── */
 const K={};let stickId=null,lookId=null,sx=0,sy=0,mvx=0,mvy=0,lx=0,ly=0,actF=null,drag=false;
+const pieno=v=>{try{const d=document,on=d.fullscreenElement;if(on&&v!==true){d.exitFullscreen();return}if(!on&&d.documentElement.requestFullscreen){const p=d.documentElement.requestFullscreen({navigationUI:'hide'});p&&p.catch&&p.catch(()=>{})}}catch{}};$('full').hidden=!document.documentElement.requestFullscreen;$('full').onclick=()=>pieno();
 const cv=$('c'),lockP=()=>{try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch{}};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=1;if(st==='doc'){if(['KeyE','Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();chiudi()}return}if(st==='call'){if(callAsk){const i=['Digit1','Digit2','Digit3'].indexOf(e.code);if(i>=0)$('a'+i).click()}else if(['KeyE','Space','Enter'].includes(e.code)&&e.target.tagName!=='BUTTON'){e.preventDefault();$('call').click()}return}
-  if((st==='play'||st==='seat')&&['KeyE','Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();actF&&actF()}if(e.code==='KeyP'){st==='menu'?resume():pause()}if(e.code.startsWith('Arrow'))e.preventDefault()});
+  if((st==='play'||st==='seat')&&['KeyE','Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();actF&&actF()}if(e.code==='KeyF'&&!e.repeat)pieno();if(e.code==='KeyP'){st==='menu'?resume():pause()}if(e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>K[e.code]=0);addEventListener('blur',()=>{for(const k in K)K[k]=0});
 const look=(dx,dy,k)=>{P.yaw-=dx*k*sens/10;P.pitch=clamp(P.pitch-dy*k*sens/10,-1.35,1.35)};
-addEventListener('mousedown',()=>{if(st==='doc'&&document.pointerLockElement===cv)chiudi()});addEventListener('mousemove',e=>{if((st==='play'||st==='seat')&&document.pointerLockElement===cv)look(clamp(e.movementX,-160,160),clamp(e.movementY,-160,160),.0022)});
+addEventListener('mousedown',()=>{if(document.pointerLockElement!==cv)return;if(st==='doc')chiudi();else if(st==='call')$('call').click()});addEventListener('mousemove',e=>{if((st==='play'||st==='seat')&&document.pointerLockElement===cv)look(clamp(e.movementX,-160,160),clamp(e.movementY,-160,160),.0022)});
 cv.addEventListener('pointerdown',e=>{if(st!=='play'&&st!=='seat')return;if(e.pointerType==='mouse'){if(document.pointerLockElement!==cv){lockP();lookId=e.pointerId;lx=e.clientX;ly=e.clientY}else actF&&actF();return}
   document.body.classList.remove('mouse');if(e.clientX<innerWidth*.45&&stickId===null&&st==='play'){stickId=e.pointerId;sx=e.clientX;sy=e.clientY;$('stick').hidden=false;$('stick').style.left=sx+'px';$('stick').style.top=sy+'px';$('stick').firstChild.style.transform=''}else if(lookId===null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY}});
 addEventListener('pointermove',e=>{if(e.pointerId===stickId){let x=e.clientX-sx,y=e.clientY-sy,d=hyp(x,y);if(d>48){x*=48/d;y*=48/d}mvx=x/48;mvy=y/48;$('stick').firstChild.style.transform=`translate(${x*.7}px,${y*.7}px)`}else if(e.pointerId===lookId&&document.pointerLockElement!==cv&&(st==='play'||st==='seat')){look(e.clientX-lx,e.clientY-ly,.0052);lx=e.clientX;ly=e.clientY}});
@@ -540,7 +549,7 @@ const up=e=>{if(e.pointerId===stickId){stickId=null;mvx=mvy=0;$('stick').hidden=
 $('act').onclick=()=>actF&&actF();
 let was='play';function pause(){if(st!=='play'&&st!=='seat')return;was=st;st='menu';$('menu').hidden=false;$('where').textContent=phase==='seat'||was==='seat'?'Sono le 23:40.':`Giro ${round} di 5. Obiettivo: ${obiettivo()}.`;$('lista').textContent='Prove '+trov.size+' su 8\n'+PV.map((v,i)=>(trov.has(i)?'■ '+v.n:'□ ???')).join('\n');if(document.pointerLockElement)document.exitPointerLock();if(ac)ac.suspend()}
 function resume(){$('menu').hidden=true;$('quit').hidden=false;st=was;audio();if(was==='home'){$('home').hidden=false;return}if(!touch)lockP()}
-$('ret').checked=retro;$('ret').onchange=e=>{retro=e.target.checked;store.set('ret',retro);size()};$('opz').onclick=()=>{was='home';st='menu';$('home').hidden=true;$('menu').hidden=false;$('quit').hidden=true;$('where').textContent='';$('lista').textContent='Prove '+trov.size+' su 8. Restano in memoria anche se ricominci.'};$('menuB').onclick=pause;$('cont').onclick=resume;$('quit').onclick=()=>{$('menu').hidden=true;toHome();audio()};
+$('ret').checked=retro;$('ret').onchange=e=>{retro=e.target.checked;pr=Math.min(devicePixelRatio||1,touch?1.4:retro?2:1.5);store.set('ret',retro);size()};$('opz').onclick=()=>{was='home';st='menu';$('home').hidden=true;$('menu').hidden=false;$('quit').hidden=true;$('where').textContent='';$('lista').textContent='Prove '+trov.size+' su 8. Restano in memoria anche se ricominci.'};$('menuB').onclick=pause;$('cont').onclick=resume;$('quit').onclick=()=>{$('menu').hidden=true;toHome();audio()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(st==='play'||st==='seat')pause();else ac&&ac.suspend()}else if(st!=='menu'&&ac)ac.resume()});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&st==='play'&&!touch&&!document.hidden&&lockWas)pause();lockWas=document.pointerLockElement===cv});let lockWas=false;
 const setFx=v=>{fxOn=v;$('fxM').checked=v;store.set('fx',v)};$('fxM').onchange=e=>setFx(e.target.checked);setFx(fxOn);
@@ -548,7 +557,7 @@ $('sens').value=sens;$('sens').oninput=e=>{sens=+e.target.value;store.set('sens'
 function homeSet(){round=1;for(let i=0;i<5;i++)lit[i]=1;sky.visible=false;water.visible=true;clearFigs();ghostOff();shade.on=0;under=0;skyFree=0;shore=1;setSign('NETTUNO');P.y=0;keyRoom=3;fear=0;fearT=0;timers=[]}
 function toHome(){document.body.classList.remove('bianco');st='home';$('home').hidden=false;$('end').hidden=true;$('menuB').hidden=$('act').hidden=$('dot').hidden=true;$('say').style.opacity=0;black(0);P.x=-6.6;P.z=-2.2;P.room=3;homeSet();const s=store.get('save',null);$('resume').hidden=!(s&&s.round>1);if(s)$('resume').textContent=`Riprendi dal giro ${s.round}`;$('start').textContent='Nuova partita';$('memo').textContent=trov.size||mem.n?`In memoria: ${trov.size} prove su 8, finali ${fin.size} su 2.`:'';$('hud').hidden=$('osd').hidden=true}
 let fin=new Set(store.get('fin',[]));
-function startAt(s){audio();$('home').hidden=$('end').hidden=true;$('menuB').hidden=$('dot').hidden=false;Object.assign(P,{x:-1.5,z:5.8,y:0,yaw:0,pitch:0,room:0});R1=s?s.all:null;recs=s?s.recs:{};answers=s?s.ans||[]:[];black(1);phase='go';const via=()=>{begin(s?s.round:1,true);black(0,1800);if(!touch)lockP()};mood(1);if(s){st='play';via()}else{round=1;call(INTRO,via)}}
+function startAt(s){audio();if(!touch){pieno(true);lockP()}$('home').hidden=$('end').hidden=true;$('menuB').hidden=$('dot').hidden=false;Object.assign(P,{x:-1.5,z:5.8,y:0,yaw:0,pitch:0,room:0});R1=s?s.all:null;recs=s?s.recs:{};answers=s?s.ans||[]:[];black(1);phase='go';const via=()=>{begin(s?s.round:1,true);black(0,1800);if(!touch)lockP()};mood(1);if(s){st='play';via()}else{round=1;call(INTRO,via)}}
 const INTRO=['28 dicembre 1997. Stanotte la piscina Nettuno chiude per sempre.','Tu sei il custode. Fai cinque giri. Spegni tutto.','Ci sono otto prove nascoste. Dicono che cosa ti è successo.','Con tutte e otto, la porta sulla strada si apre.','Senza, resti di turno.'];
 $('start').onclick=()=>startAt(null);$('titolo').onclick=toHome;$('again').onclick=()=>startAt(null);$('resume').onclick=()=>startAt(store.get('save',null));
 
@@ -589,7 +598,7 @@ const LU=['','lo spogliatoio','le docce','la vasca','il locale pompe'];
 function obiettivo(){if(st==='seat')return phase==='dial'?'Parla nella cornetta':'Guarda';if(phase==='ring')return'Rispondi al telefono';if(phase==='booth')return trov.size===8?'Esci dalla porta sulla strada, o entra in cabina':'Entra in cabina';
   if(!P.room&&done<4)return'Vai nello spogliatoio';if(done>=4)return'Torna all\'ingresso';if(done>=P.room)return'Prosegui verso '+LU[done+1];
   return round===4?'Riaccendi la luce':round===3&&P.room===3?'Scendi sul fondo e spegni la luce':round===2&&P.room===3&&G.on?'Seguilo':'Spegni la luce'}
-let hudL='',sigT=0;function hud(dt){const on=['play','seat','held'].includes(st);$('hud').hidden=$('osd').hidden=!on||phase==='seat'&&st==='held';if(!on)return;
+let hudL='',sigT=0;function hud(dt){const on=['play','seat','held'].includes(st),pc=document.body.classList.contains('mouse'),lk=document.pointerLockElement===cv;document.body.classList.toggle('lock',lk);$('clic').hidden=!pc||lk||!(st==='play'||st==='seat');$('tasti').hidden=!pc||st!=='play'||round>1;$('tasti').style.opacity=time<16&&round===1&&!lastL?1:0;$('hud').hidden=$('osd').hidden=!on||phase==='seat'&&st==='held';if(!on)return;
   let q=null,b=9;PV.forEach((v,i)=>{if(pvOn(v,i)&&v.r===P.room){const p=pvPos(v),d=hyp(p[0]-P.x,p[2]-P.z);if(d<b)b=d,q=v}});const n=q&&st==='play'?clamp(Math.ceil((9-b)/1.7),1,5):0;
   if(n){sigT-=dt;if(sigT<0){sigT=.25+b*.22;hiss(3400+rnd()*900,3,.05,.05+.03*n,0,.1)}}
   const T1=st==='seat'||phase==='seat'?'GIRO 1/5':`GIRO ${round}/5  ${round===5?'':`LUCI ${done}/4  `}PROVE ${trov.size}/8`,O='> '+obiettivo(),k=T1+O+n;if(k===hudL)return;hudL=k;$('hudT').textContent=T1;$('hudO').textContent=O;$('sig').textContent=n?'PROVA VICINA '+'\u25AE'.repeat(n)+'\u25AF'.repeat(5-n):''}
