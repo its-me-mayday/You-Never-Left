@@ -30,7 +30,7 @@ button:hover{border-color:var(--ink)}button.go{background:var(--acid);color:#101
 <canvas id="c" aria-label="Vista in prima persona della piscina"></canvas>
 <div id="black"></div>
 <style>
-#say{position:fixed;left:20px;right:20px;top:14%;text-align:center;font:clamp(29px,3.4vw,44px)/1.15 'Reenie Beanie',cursive;text-shadow:0 0 6px #000,0 0 18px #000,0 0 30px #000;opacity:0;transition:opacity .6s;pointer-events:none}
+#say{position:fixed;left:20px;right:20px;top:19%;text-align:center;font:clamp(29px,3.4vw,44px)/1.15 'Reenie Beanie',cursive;text-shadow:0 0 6px #000,0 0 18px #000,0 0 30px #000;opacity:0;transition:opacity .6s;pointer-events:none}
 #act{position:fixed;left:50%;bottom:max(30px,9%);transform:translateX(-50%);white-space:nowrap}
 .mouse #act::before{content:'E';border:1px solid #10140a88;padding:2px 8px;margin-right:10px}
 #menuB{position:fixed;top:12px;right:12px;font-size:21px;min-height:44px;padding:8px 14px}
@@ -252,6 +252,7 @@ let fan;
 const SW=[null,{p:V(-10.95,1.3,.13),ry:0},{p:V(-8.13,1.3,-5.75),ry:-PI/2},{p:V(10.4,1.3,-.13),ry:PI},{p:V(4.13,1.3,4.1),ry:PI/2}];
 SW.forEach((s,i)=>{if(!s)return;const g=s.g=new T.Group();g.position.copy(s.p);g.rotation.y=s.ry;scene.add(g);mesh(g,new T.BoxGeometry(.18,.26,.04),M.white,0,0,0);s.l=mesh(g,new T.BoxGeometry(.07,.12,.05),M.dark,0,0,.03);s.led=mesh(g,new T.BoxGeometry(.12,.035,.02),new T.MeshBasicMaterial({color:0xff3020,fog:false}),0,.18,.01,false)});
 
+const faro=new T.Mesh(new T.CylinderGeometry(.16,.5,5.6,20,1,true),new T.MeshBasicMaterial({color:0xff2a14,transparent:true,opacity:.5,depthWrite:false,side:T.DoubleSide,fog:false}));faro.position.set(9.5,.6,-9);faro.visible=false;ROOMS[3].g.add(faro);
 /* ───────── figure umane ───────── */
 const faceG=new T.SphereGeometry(.112,56,44);{const a=faceG.attributes.position,G=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));for(let i=0;i<a.count;i++){let x=a.getX(i)*.84,y=a.getY(i)*1.2,z=a.getZ(i);if(y<0)x*=1+y*1.9;if(z<0){const u=x,v=y;
   z+=.03*(G(u,v,-.036,.016,.02,.016)+G(u,v,.036,.016,.02,.016))-.02*G(u,v,0,-.012,.011,.03)-.008*G(u,v,0,.045,.06,.012)+.02*G(u,v,0,-.066,.027,.011)+.012*(G(u,v,-.055,-.035,.018,.03)+G(u,v,.055,-.035,.018,.03))}a.setXYZ(i,x,y,z)}faceG.computeVertexNormals()}
@@ -463,7 +464,7 @@ const SC={
  '2-4':{in(){const f=fig(0,5.2,3.9,-PI/2);this.f=1;at(2,()=>say('Ti ha aspettato.'))},tick(){const f=figs[0];if(this.f){f.hd.rotation.z=Math.min(.75,roomT*.09);if(hyp(f.position.x-P.x,f.position.z-P.z)<3.4){this.f=0;f.visible=false;glitch(1,1.2);sting(.4);flip(4,true)}}}},
  '3-1':{in(){noMe=1;lockers.forEach((l,i)=>at(.8+i*.05,()=>{l.to=l.face*-1.9;if(i%3===0)hiss(1600,3,.05,.25,rnd()*2-1,.9)}));at(4,()=>say('Quante divise. Tutte della tua taglia.'));at(9,()=>say('Nello specchio non c\'è nessuno.'))}},
  '3-2':{in(){noMe=0;drops.dir=1;run(1,2,4,8);dr&&dr.sh.gain.setTargetAtTime(.05,ac.currentTime,1.5);at(4,()=>say('L\'acqua sta tornando su.'))},sw(){at(.4,()=>{drops.on=0;drops.dir=-1;dr&&dr.sh.gain.setTargetAtTime(0,ac.currentTime,.3)})}},
- '3-3':{hold:1,in(){at(2,()=>say('Hanno spostato l\'acqua. Guarda in alto.',5));at(9,()=>say('L\'interruttore è sul fondo. Scendi.',5));skyFree=1},
+ '3-3':{hold:1,in(){at(2,()=>say('Hanno spostato l\'acqua. Guarda in alto.',5));at(9,()=>say('L\'interruttore è sul fondo della vasca. Scendi dal lato delle docce.',6));skyFree=1},
    tick(){if(!this.w&&done<3&&P.y<-1.6){this.w=1;say('Quello lassù è rimasto fermo.')}},
    sw(){st='held';FX.warp=1;sting(.45);tone(300,24,2.2,.9,'sine',0,1);hiss(300,.6,2.4,1.1,0,1,0,1.4,90);
     at(1.3,()=>{sky.visible=false;water.visible=true;under=1;slam(1.3);low&&low.frequency.setTargetAtTime(260,ac.currentTime,.08);st='play';underLock=1;for(let i=0;i<13;i++){const a=i<5?[-1+i*2.4,-3.6]:i<10?[-1+(i-5)*2.4,-14.4]:[10.5,-12+(i-10)*3];fig(i,a[0],a[1],faceTo(...a,8,-9))}});
@@ -597,11 +598,13 @@ function sim(dt){
 const LU=['','lo spogliatoio','le docce','la vasca','il locale pompe'];
 function obiettivo(){if(st==='seat')return phase==='dial'?'Parla nella cornetta':'Guarda';if(phase==='ring')return'Rispondi al telefono';if(phase==='booth')return trov.size===8?'Esci dalla porta sulla strada, o entra in cabina':'Entra in cabina';
   if(!P.room&&done<4)return'Vai nello spogliatoio';if(done>=4)return'Torna all\'ingresso';if(done>=P.room)return'Prosegui verso '+LU[done+1];
-  return round===4?'Riaccendi la luce':round===3&&P.room===3?'Scendi sul fondo e spegni la luce':round===2&&P.room===3&&G.on?'Seguilo':'Spegni la luce'}
+  return round===4?'Riaccendi la luce':round===3&&P.room===3?(P.y<-.25?'Raggiungi la luce rossa sul fondo':'Scendi nella vasca dal lato delle docce'):round===2&&P.room===3&&G.on?'Seguilo':'Spegni la luce'}
+function meta(){if(st!=='play'||phase==='booth'||phase==='ring'||underLock||round===2&&P.room===3&&G.on)return null;const i=P.room;if(i&&done<i){if(i===3&&round===3&&P.y>-.25&&!(P.x>-4&&P.z>-14&&P.z<-4))return[-3.6,-9];const p=SW[i].g.position;return[p.x,p.z]}const d=DOORS[Math.min(done,4)],m=(d.a+d.b)/2;return d.r.includes(i)?(d.ax==='x'?[d.c,m]:[m,d.c]):null}
+function freccia(){if(roomT<(round===3&&P.room===3?5:22))return'';const m=meta();if(!m)return'';const a=angD(P.yaw,faceTo(P.x,P.z,...m));return'  '+(Math.abs(a)<.45?'\u25B2 davanti':Math.abs(a)>2.4?'\u25BC dietro di te':a>0?'\u25C4 a sinistra':'\u25BA a destra')}
 let hudL='',sigT=0;function hud(dt){const on=['play','seat','held'].includes(st),pc=document.body.classList.contains('mouse'),lk=document.pointerLockElement===cv;document.body.classList.toggle('lock',lk);$('clic').hidden=!pc||lk||!(st==='play'||st==='seat');$('tasti').hidden=!pc||st!=='play'||round>1;$('tasti').style.opacity=time<16&&round===1&&!lastL?1:0;$('hud').hidden=$('osd').hidden=!on||phase==='seat'&&st==='held';if(!on)return;
   let q=null,b=9;PV.forEach((v,i)=>{if(pvOn(v,i)&&v.r===P.room){const p=pvPos(v),d=hyp(p[0]-P.x,p[2]-P.z);if(d<b)b=d,q=v}});const n=q&&st==='play'?clamp(Math.ceil((9-b)/1.7),1,5):0;
   if(n){sigT-=dt;if(sigT<0){sigT=.25+b*.22;hiss(3400+rnd()*900,3,.05,.05+.03*n,0,.1)}}
-  const T1=st==='seat'||phase==='seat'?'GIRO 1/5':`GIRO ${round}/5  ${round===5?'':`LUCI ${done}/4  `}PROVE ${trov.size}/8`,O='> '+obiettivo(),k=T1+O+n;if(k===hudL)return;hudL=k;$('hudT').textContent=T1;$('hudO').textContent=O;$('sig').textContent=n?'PROVA VICINA '+'\u25AE'.repeat(n)+'\u25AF'.repeat(5-n):''}
+  const T1=st==='seat'||phase==='seat'?'GIRO 1/5':`GIRO ${round}/5  ${round===5?'':`LUCI ${done}/4  `}PROVE ${trov.size}/8`,O='> '+obiettivo()+freccia(),k=T1+O+n;if(k===hudL)return;hudL=k;$('hudT').textContent=T1;$('hudO').textContent=O;$('sig').textContent=n?'PROVA VICINA '+'\u25AE'.repeat(n)+'\u25AF'.repeat(5-n):''}
 function simSeat(dt){if(turn){tickTurn(dt);return}tickGhost(dt);let lb='';actF=null;if(phase==='ring2'||phase==='dial'){ringT-=dt;if(ringT<=0){ringT=2.6;ring()}if(phase==='dial'){lb='Parla nella cornetta';actF=dial}}if(lb!==lastL){lastL=lb;$('act').hidden=!lb;$('act').textContent=lb}}
 
 const bodyO={arm:0};let T0=0;
@@ -629,6 +632,7 @@ function world(dt){T0+=dt;const t=T0,r=P.room;cauU.t.value=t;
   water.material.uniforms.col.value.setHex([0,0x0c6a72,0x4c6a10,0x20106a,0x6a0406,0xc8d8d8][round]);water.material.uniforms.rip.value=lerp(water.material.uniforms.rip.value,shore&&st==='play'?.16:1,Math.min(1,dt*1.5));water.material.uniforms.dim.value=.55+.6*litV[3];sky.material.uniforms.col.value.setHex(0x2a1ca8);
   wins.forEach((w,i)=>{w.color.setHex([0,0x1c4a66,0x4a5a08,0x2c1c9a,0x7a0606,0xffffff][round]);if(round===2&&i===2)w.color.multiplyScalar(.2)});
   SW.forEach((s,i)=>{if(s&&i===done+1&&i===r)s.led.material.color.setRGB(1,.18+.1*Math.sin(t*5),.1)});
+  faro.visible=round===3&&done<3&&st!=='home';faro.material.opacity=.48+.16*Math.sin(t*3);
   /* torcia */
   const e=P.y+1.62,cp=Math.cos(P.pitch),fx=-Math.sin(P.yaw)*cp,fz=-Math.cos(P.yaw)*cp,rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);torch.position.set(P.x+rx*.3-Math.sin(P.yaw)*.5,e-.28,P.z+rz*.3-Math.cos(P.yaw)*.5);torch.target.position.set(P.x+fx*8,e+Math.sin(P.pitch)*8,P.z+fz*8);torch.color.setHex(round===4?0xffb0a0:0xfff0d8);
   const dark=1-litV[r];torch.intensity=(st==='home'||st==='end'||st==='seat'||round===5?0:lerp(.3,1.7,dark))*(flickFor>0?flick:1);
