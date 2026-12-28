@@ -45,7 +45,7 @@ body.bianco #say{color:#101416;text-shadow:0 0 8px #fff,0 0 16px #fff}
 #say span,#callP span{display:inline-block}.w{white-space:nowrap}.f{font-family:Fell,serif;font-size:.78em}.j{animation:jit .7s steps(1) infinite}
 @keyframes jit{20%{transform:translate(1px,-2px) rotate(3deg)}45%{transform:translate(-2px,1px) skewX(-9deg)}70%{transform:translate(1px,1px) rotate(-4deg)}}
 #hud{position:fixed;left:18px;top:14px;right:104px;pointer-events:none;color:#f0f4e8;text-shadow:2px 2px 0 #000,0 0 7px #9fe8dc66;font-size:23px;line-height:1.05}
-#hudT{white-space:pre-wrap}#hud b{font-weight:400;display:block;color:var(--acid);margin-top:5px}#sig{display:block;color:#ff6a52;min-height:1.1em}
+#hudT{white-space:pre-wrap}#hud b{font-weight:400;display:block;color:var(--acid);margin-top:5px}#luc{display:block;margin-top:5px;white-space:pre-wrap}#luc.giu{color:#ff6a52}#hudO.falso{font:1.35em/1 'Reenie Beanie',cursive;color:#ff6a52}#sig{display:block;color:#ff6a52;min-height:1.1em}
 #osd{position:fixed;left:18px;bottom:16px;pointer-events:none;font-size:23px;line-height:1;color:#f0f4e8cc;text-shadow:2px 2px 0 #000}
 .bianco #hud,.bianco #osd,.bianco #hud b{color:#101416;text-shadow:none}
 #doc{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:18px;background:linear-gradient(#0000 45%,#000c 75%);cursor:pointer}
@@ -57,7 +57,7 @@ body.bianco #say{color:#101416;text-shadow:0 0 8px #fff,0 0 16px #fff}
 .lock{cursor:none}
 </style>
 <div id="tasti" hidden><kbd style="margin-left:0">WASD</kbd>cammina<kbd>Mouse</kbd>guarda<kbd>E</kbd>agisci<kbd>Maiusc</kbd>più veloce<kbd>F</kbd>schermo intero</div><div id="clic" hidden>Clicca per guardarti intorno</div>
-<div id="hud" hidden><span id="hudT"></span><b id="hudO"></b><span id="sig"></span></div><div id="osd" hidden>PLAY &#9658;<br>28 DIC 1997<br>23:40:<span id="osdS">00</span></div>
+<div id="hud" hidden><span id="hudT"></span><b id="hudO"></b><span id="luc"></span><span id="sig"></span></div><div id="osd" hidden>PLAY &#9658;<br>28 DIC 1997<br>23:40:<span id="osdS">00</span></div>
 <div id="dot" hidden></div><div id="stick" hidden><i></i></div>
 <div id="say" role="status"></div>
 <button id="act" class="go" hidden></button><button id="menuB" hidden>Pausa</button>
@@ -103,6 +103,7 @@ input[type=range]{display:block;width:100%;height:40px;accent-color:var(--acid)}
 <label>Volume<input type="range" id="vol" min="0" max="100" value="80"></label>
 <label class="c"><input type="checkbox" id="fxM" checked> Lampi e distorsioni</label>
 <label class="c"><input type="checkbox" id="ret" checked> Immagine 1997</label>
+<label class="c"><input type="checkbox" id="ris" checked> Si può perdere (lucidità)</label>
 <p class="dim">Telefono: pollice sinistro per camminare, destro per guardare. Computer: WASD o frecce, mouse, E per agire, Maiusc per andare più veloce, P per la pausa, F per lo schermo intero.</p>
 <div class="row"><button id="cont" class="go">Riprendi</button><button id="full">Schermo intero</button><button id="quit">Esci</button></div>
 </div></div>
@@ -276,7 +277,7 @@ function bake(root,skip,from){root.updateMatrixWorld(true);const inv=new T.Matri
   root.traverse(o=>{if(!o.isMesh)return;let p=o;while(p){if(p===skip)return;p=p.parent}const g=o.geometry.toNonIndexed();g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));const a=g.attributes.position,c=o.material.color;for(let i=0;i<a.count;i++)K.push(c.r,c.g,c.b);P.push(...a.array);N.push(...g.attributes.normal.array)});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));return g}
 pose(ghost,0,0);const bB=bake(ghost,ghost.hd,ghost),bH=bake(ghost.hd,null,ghost.hd),bM=phong({vertexColors:true,shininess:14}),figs=[];
-for(let i=0;i<14;i++){const g=new T.Group();mesh(g,bB,bM,0,0,0);g.hd=mesh(g,bH,bM,0,1.6,0);g.visible=false;scene.add(g);figs.push(g)}
+for(let i=0;i<22;i++){const g=new T.Group();mesh(g,bB,bM,0,0,0);g.hd=mesh(g,bH,bM,0,1.6,0);g.visible=false;scene.add(g);figs.push(g)}
 const custode=new T.Group();mesh(custode,bB,bM,0,0,0);custode.hd=mesh(custode,bH,bM,0,1.6,0);scene.add(custode);
 const clearFigs=()=>figs.forEach(f=>{f.visible=false;f.move=0});
 function fig(i,x,z,yaw,y=0,move=0){const f=figs[i];f.visible=true;f.position.set(x,y,z);f.rotation.y=yaw;f.hd.rotation.set(0,0,0);f.move=move;f.cast=y===0;f.children.forEach(c=>c.castShadow=f.cast);return f}
@@ -396,7 +397,7 @@ PV.forEach((v,i)=>{const g=v.o=new T.Group(),[w,h,d]=v.s,mat=o=>new T.MeshBasicM
 function glowT(){return glowT.t||(glowT.t=tex(32,32,g=>{g.fillStyle='#000';g.fillRect(0,0,32,32);const q=g.createRadialGradient(16,16,0,16,16,16);q.addColorStop(0,'#fff');q.addColorStop(.15,'#c8e8a0');q.addColorStop(.3,'#182010');q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,32,32);g.fillStyle='#dff';g.fillRect(15,2,2,28);g.fillRect(2,15,28,2)}))}
 let docI=-1;
 const pvPos=v=>v.q&&!(round===3&&done<3)?v.q:v.p,pvOn=(v,i)=>st!=='home'&&st!=='end'&&round<5&&round>=v.g&&!trov.has(i)&&!(v.q&&round===3&&done>=3&&under);
-function prendi(i){docI=i;trov.add(i);store.set('prove',[...trov]);const v=PV[i];st='doc';$('say').style.opacity=0;sayT=0;$('act').hidden=true;lastL='';$('docN').textContent='Hai trovato: '+v.n;$('docT').textContent=v.t;$('docC').textContent=(trov.size===8?'Otto prove su otto. La porta sulla strada ti lascerà uscire, al quinto giro.':`Prove ${trov.size} su 8.`)+(touch?' Tocca per continuare.':' E per continuare.');$('doc').hidden=false;docT=.4;tone(392,392,.5,.1,'triangle',0,1);tone(466,466,.6,.1,'triangle',0,1,.14);tone(369,366,1.4,.1,'triangle',0,1,.3);if(i===3)whisper('pronto sono ancora qui dentro',.3)}
+function prendi(i){docI=i;trov.add(i);luc=Math.min(1,luc+.35);store.set('prove',[...trov]);const v=PV[i];st='doc';$('say').style.opacity=0;sayT=0;$('act').hidden=true;lastL='';$('docN').textContent='Hai trovato: '+v.n;$('docT').textContent=v.t;$('docC').textContent=(trov.size===8?'Otto prove su otto. La porta sulla strada ti lascerà uscire, al quinto giro.':`Prove ${trov.size} su 8.`)+(touch?' Tocca per continuare.':' E per continuare.');$('doc').hidden=false;docT=.4;tone(392,392,.5,.1,'triangle',0,1);tone(466,466,.6,.1,'triangle',0,1,.14);tone(369,366,1.4,.1,'triangle',0,1,.3);if(i===3)whisper('pronto sono ancora qui dentro',.3)}
 let docT=0;function chiudi(){if(docT>0)return;$('doc').hidden=true;docI=-1;st='play'}
 $('doc').addEventListener('click',chiudi);
 /* cose da esaminare */
@@ -483,7 +484,7 @@ function crowd(room,def,still){const pts=[...stopIn(room).slice(0,2).map(s=>[s[0
 
 function enter(i){P.room=i;roomT=0;if(i===0&&done<4)return;if(i&&i!==done+1)return;
   timers=timers.filter(t=>t.k);ghostOff();clearFigs();drops.on=0;if(dr)dr.sh.gain.setTargetAtTime(0,ac.currentTime,.2);flipMirror=0;if(i!==1)noMe=0;
-  scn=i?Object.create(SC[round+'-'+i]||{}):null;scn&&scn.in&&scn.in();
+  scn=i?Object.create(SC[round+'-'+i]||{}):null;scn&&scn.in&&scn.in();if(i===3)mettiPersi();
   if(i===0){phase='ring';ringT=1.2;S.t=time}}
 function begin(n,first){document.body.classList.toggle('bianco',n===5);round=n;done=0;S=stat0();rec=[];time=0;roomT=0;scn=null;timers=[];phase='go';seg=null;ghostOff();clearFigs();shade.on=0;shore=0;noMe=0;flipMirror=0;skyFree=0;lag=[0,0,.7,1.1,.3,0][n];hist=[];feet.forEach(f=>f.position.y=-9);drops.dir=-1;drops.on=0;
   for(let i=0;i<5;i++)lit[i]=litV[i]=n===4&&i?0:1;DOORS.forEach(d=>{d.to=0;d.o=0});lockers.forEach(l=>{l.to=0;l.rotation.y=0});lockers[4].to=-.35;
@@ -492,9 +493,29 @@ function begin(n,first){document.body.classList.toggle('bianco',n===5);round=n;d
   custode.visible=n<5;const cp=mem.n&&n===1?[1.35,1.6]:[[2.3,.9],[2.3,.9],[1.9,1.4],[1.5,1.9],[1.35,2.2]][n]||[2,1];custode.position.set(cp[0],0,cp[1]);custode.rotation.y=faceTo(...cp,-1.5,4);custode.hd.rotation.y=0;
   ROOMS[0].bd.rotation.y=n===5?1.8:0;mood(n);keyRoom=P.room;keyK=0;
   if(n===5){fear=0;phase='booth';say(trov.size===8?'La cabina è aperta. Ma tu hai la chiave della strada.':'Questa volta la porta della cabina è aperta.',6);return}
-  store.set('save',{round:n,recs,all:R1,ans:answers});
+  store.set('save',{perso:persiP,round:n,recs,all:R1,ans:answers});
   at(1.4,()=>door(0,1));
   const o=[,'Sono le 23:40. Fai il giro. Spegni tutto.','Sono le 23:40. Le luci sono di nuovo accese.','Sono le 23:40. Spegni tutto.','Sono le 23:40. Stanotte riaccendile.'][n];at(first?1.6:.8,()=>say(o,6))}
+
+/* ───────── lucidità: l'unico modo di perdere ───────── */
+let luc=1,causa='',fissoT=0,buioT=0,bugiaT=0,bugia='',vociT=6,persi=store.get('persi',0),persiP=0,rischio=store.get('rischio',true);
+const FALSI=['Resta fermo','Guardalo in faccia','Torna indietro','Non toccare la luce','Aspettalo','Hai già finito'],VOCI=['Fermati un momento. Qui è buio, si sta bene.','Guardalo bene. È importante.','Non c\'è nessuna porta.','Hai già spento tutto. Siediti.','Le prove le hai inventate tu.'];
+function lucidita(dt,see){if(!rischio||round>4||underLock||phase==='ring'){causa='';return}
+  const buio=litV[P.room]<.5,vicino=round===4&&figs.some(f=>f.visible&&f.move&&hyp(f.position.x-P.x,f.position.z-P.z)<1.75);
+  fissoT=see?fissoT+dt:Math.max(0,fissoT-dt*2);buioT=buio&&P.v<.08?buioT+dt:0;let d=0;causa='';
+  if(vicino){d=.15;causa='sono troppo vicini'}else if(fissoT>3){d=.06;causa='lo stai fissando'}else if(buioT>4){d=.045;causa='sei fermo al buio'}
+  if(d){luc-=d*dt;if(luc<=0){perdi();return}}else if(!buio)luc=Math.min(1,luc+.014*dt);
+  if(luc<.45){bugiaT-=dt;if(bugiaT<0){bugia=bugia?'':FALSI[rnd()*FALSI.length|0];bugiaT=bugia?2.6+rnd()*2:2.2+rnd()*2}vociT-=dt;if(vociT<0&&sayT<=0){vociT=9+rnd()*6;say(VOCI[rnd()*VOCI.length|0],3.4)}}else{bugia='';vociT=2}}
+function perdi(){st='held';timers=[];ghostOff();clearFigs();bugia=causa='';lastL='';$('act').hidden=true;persi++;persiP++;store.set('persi',persi);
+  const c=[...trov],k=c.length?c[rnd()*c.length|0]:-1;if(k>=0){trov.delete(k);store.set('prove',[...trov])}
+  fig(0,P.x-Math.sin(P.yaw)*.75,P.z-Math.cos(P.yaw)*.75,P.yaw+PI,P.y);figs[0].hd.rotation.z=.5;P.pitch=0;litV[P.room]=lit[P.room]=.5;keyRoom=P.room;keyK=1;flickFor=1.4;FX.ca=3;FX.warp=1.6;sting(.8);tone(220,26,1.6,.7,'sawtooth',0,1);
+  at(1.5,()=>{black(1);slam(1.3);clearFigs();dr&&dr.sh.gain.setTargetAtTime(0,ac.currentTime,.05)});at(2.7,()=>say('Sono di nuovo le 23:40.',2.6));
+  at(6.4,()=>say(k>=0?'Hai dimenticato una cosa: '+PV[k].n.toLowerCase()+'.':'Hai lasciato lì un altro te.',3));
+  at(10.4,()=>{Object.assign(P,{x:-1.5,z:5.8,y:0,yaw:0,pitch:0,room:0,lastDoor:-1});under=underLock=0;luc=1;fissoT=buioT=0;begin(round,true);black(0,1500);st='play'})}
+/* chi si è perso resta in piscina */
+const POSTI=[[8.9,-13.2],[-1.2,-9.2],[8.8,-4.9],[4.6,-13.3],[1.2,-4.8],[-1,-12.6],[5.4,-4.8],[-1.4,-5.8]],quantiPersi=()=>Math.min(persi,8);
+function mettiPersi(){for(let i=0;i<quantiPersi();i++){let[x,z]=POSTI[i];if(round===3)z=z<-9?-15.6:-2.4,x=Math.max(x,1)+i*.3;const f=fig(14+i,x,z,faceTo(x,z,P.x,P.z),round===3?0:-1.02);f.hd.rotation.z=i%3===1?.4:0}}
+const NUM=['undici','dodici','tredici','quattordici','quindici','sedici','diciassette','diciotto','diciannove','venti','ventuno'],maiu=t=>t[0].toUpperCase()+t.slice(1);
 
 /* ───────── telefono ───────── */
 let answers=[],callQ=[],callT=0,callEnd=null,callMin=0;
@@ -506,14 +527,14 @@ function dialog(){const a=S,L=a.stops.slice().sort((x,y)=>y[3]-x[3])[0],b=a.back
   {q:'Quando ti sei voltato, chi credevi di vedere?',a:[['Nessuno',['Allora perché ti sei voltato?']],['Qualcuno',['Ci sei andato vicino.']],['Non mi sono voltato',b?[`Ti sei voltato ${plur(b,'volta','volte')}.`,'Le ho contate.']:['È vero.','Lui invece sì.']]]},'Rifai il giro. Le hai lasciate accese.'];
  if(round===2)return['Le avevi spente. Ne sei sicuro.','Anche lui ne era sicuro.',{q:'A chi somigliava?',a:[['A me',['No.','Sei tu che somigli a lui.']],['A nessuno',['Ha la tua divisa.','Quando te la sei messa?']],['Non l\'ho visto',seen>0?[`L'hai guardato per ${plur(seen,'secondo','secondi')}.`]:['Lui ha visto te.']]]},b?`Questa volta ti sei voltato ${plur(b,'volta','volte')}. Stai imparando.`:'Questa volta non ti sei mai voltato. Peccato.'];
  if(round===3)return['Hai le mani asciutte. Guardale.',{q:'Quanto sei rimasto sott\'acqua?',a:[['Pochi secondi',['Qui sono le 23:40.','Fai tu il conto.']],['Non c\'era acqua',['E allora che cosa hai nei polmoni?']],['Sono ancora lì',['Allora chi sta rispondendo al telefono?']]]},'Stanotte non sei solo. Riaccendi le luci, così li conti.'];
- const n=S.count||12;return['Sono tutti rientrati.',{q:'Quanti erano in acqua?',a:[['Undici',['Dodici. Uno si era voltato.']],['Dodici',['Esatto.','Il tredicesimo sei tu.']],['Tredici',['Dodici.','A meno che tu non ti sia contato.']]]},'In cabina c\'è un posto libero.','È il tuo.']}
+ const n=S.count||12;return['Sono tutti rientrati.',{q:'Quanti erano in acqua?',a:(k=>[[maiu(NUM[k]),[maiu(NUM[k+1])+'. Uno si era voltato.']],[maiu(NUM[k+1]),['Esatto.','Quello in più sei tu.']],[maiu(NUM[k+2]),[maiu(NUM[k+1])+'.','A meno che tu non ti sia contato.']]])(quantiPersi())},'In cabina c\'è un posto libero.','È il tuo.']}
 function call(q,end){st='call';callQ=q.slice();callEnd=end;$('call').hidden=false;$('act').hidden=true;$('say').style.opacity=0;if(document.pointerLockElement&&q.some(x=>x.q))document.exitPointerLock();next()}
 function next(){const s=callQ.shift();for(let i=0;i<3;i++)$('a'+i).hidden=true;if(s===undefined){$('call').hidden=true;st='play';const e=callEnd;callEnd=null;e&&e();return}
   const t=s.q||s;graffia($('callP'),t);whisper(t,.26,0);callMin=.45;callT=s.q?1e9:1.9+t.length*.052;callAsk=s.q?s:null;
   if(s.q)s.a.forEach((o,i)=>{const b=$('a'+i);b.hidden=false;b.textContent=o[0];b.onclick=e=>{e.stopPropagation();if(callMin>0||callAsk!==s)return;clack(.3);if(!touch)lockP();answers.push(o[0]);if(s.pick)s.pick(o[0]);callQ.unshift(...(o[1]||[]));next()}})}
 let callAsk=null;$('call').addEventListener('click',()=>{if(!callAsk&&callMin<=0)next()});
 
-function endRound(){const s={...S,ans:answers};R1=R1||{stops:[],back:0,seen:0,t:0,still:0};R1.stops=[...R1.stops,...S.stops].slice(-60);R1.back+=S.back;R1.seen+=S.seen;R1.t+=S.t;R1.still+=S.still;recs[round]=rec;
+function endRound(){luc=Math.min(1,luc+.4);const s={...S,ans:answers};R1=R1||{stops:[],back:0,seen:0,t:0,still:0};R1.stops=[...R1.stops,...S.stops].slice(-60);R1.back+=S.back;R1.seen+=S.seen;R1.t+=S.t;R1.still+=S.still;recs[round]=rec;
   st='held';black(1);slam(.9);at(1.7,()=>{begin(round+1);black(0,500);clack(.8);st='play';glitch(.6,.7);if(!touch)lockP()})}
 
 /* finale: dentro la cabina */
@@ -531,8 +552,8 @@ function tickTurn(dt){if(!turn)return;turn.t+=dt;const t=turn.t,k=clamp((t-1.2)/
 function uscita(){st='held';clack(1);creak(0);at(.9,()=>{slam(1.2);bright=1;mood(5,.12)});at(2.2,()=>say('È mattina.',3));at(5,()=>hiss(500,.4,7,.12,0,1,0,3,900));
   at(6.5,()=>{document.body.classList.remove('bianco');black(1,900)});at(8,()=>{bright=0;call(['29 dicembre 1997. Sei fuori.','Nessuno ti stava aspettando. Hai camminato lo stesso.','Dietro di te, in cabina, il telefono ha ricominciato a suonare.','Ha risposto qualcuno.',mem.line||'Buonasera. È la tua prima notte?'],()=>finish('B'))})}
 function finish(kind){const B=kind==='B';st='end';turn=null;ghostOff();black(0,400);mem.n++;mem.path=segment(recs[1],3).filter((_,i)=>1).slice(-400);store.set('mem',mem);store.set('save',null);$('menuB').hidden=$('act').hidden=$('dot').hidden=true;if(document.pointerLockElement)document.exitPointerLock();
-  const r=R1||{},rows=[['Tempo di servizio',tempo(r.t||0)],['Fermo ad ascoltare',tempo(r.still||0)],['Volte che ti sei voltato',r.back||0],['Tempo passato a guardarti',tempo(r.seen||0)],['Prove',trov.size+' su 8'],['Valutazione',trov.size===8?(B?'S':'A'):trov.size>5?'B':trov.size>2?'C':'D']];
-  $('stats').replaceChildren(...rows.flatMap(([a,b])=>{const x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=b;return[x,y]}));$('endT').textContent=B?'Sei uscito':'Sei rimasto';fin.add(B?'B':'A');store.set('fin',[...fin]);$('hud').hidden=$('osd').hidden=true;document.body.classList.remove('bianco');bright=0;$('endV').textContent=B?'Finale B di 2. Ti sei ricordato tutto.':`Finale A di 2. ${trov.size<8?`Ti mancano ${8-trov.size} prove per aprire la porta sulla strada.`:'Avevi la chiave.'} La prossima voce che senti al telefono dirà: «${mem.line}»`;$('end').hidden=false;P.x=-6.5;P.z=-2;P.room=3;low&&low.frequency.setTargetAtTime(19000,ac.currentTime,1);round=1;homeSet()}
+  const r=R1||{},rows=[['Tempo di servizio',tempo(r.t||0)],['Fermo ad ascoltare',tempo(r.still||0)],['Volte che ti sei voltato',r.back||0],['Tempo passato a guardarti',tempo(r.seen||0)],['Prove',trov.size+' su 8'],['Volte che ti sei perso',persiP],['Valutazione',trov.size===8?(B&&!persiP?'S':'A'):trov.size>5?'B':trov.size>2?'C':'D']];
+  $('stats').replaceChildren(...rows.flatMap(([a,b])=>{const x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=b;return[x,y]}));$('endT').textContent=B?'Sei uscito':'Sei rimasto';if(B){persi=0;store.set('persi',0)}luc=1;bugia=causa='';fin.add(B?'B':'A');store.set('fin',[...fin]);$('hud').hidden=$('osd').hidden=true;document.body.classList.remove('bianco');bright=0;$('endV').textContent=B?'Finale B di 2. Ti sei ricordato tutto. Quelli rimasti in piscina sono usciti con te.':`Finale A di 2. ${trov.size<8?`Ti mancano ${8-trov.size} prove per aprire la porta sulla strada.`:'Avevi la chiave.'} La prossima voce che senti al telefono dirà: «${mem.line}»`;$('end').hidden=false;P.x=-6.5;P.z=-2;P.room=3;low&&low.frequency.setTargetAtTime(19000,ac.currentTime,1);round=1;homeSet()}
 
 /* ───────── comandi ───────── */
 const K={};let stickId=null,lookId=null,sx=0,sy=0,mvx=0,mvy=0,lx=0,ly=0,actF=null,drag=false;
@@ -550,22 +571,22 @@ const up=e=>{if(e.pointerId===stickId){stickId=null;mvx=mvy=0;$('stick').hidden=
 $('act').onclick=()=>actF&&actF();
 let was='play';function pause(){if(st!=='play'&&st!=='seat')return;was=st;st='menu';$('menu').hidden=false;$('where').textContent=phase==='seat'||was==='seat'?'Sono le 23:40.':`Giro ${round} di 5. Obiettivo: ${obiettivo()}.`;$('lista').textContent='Prove '+trov.size+' su 8\n'+PV.map((v,i)=>(trov.has(i)?'■ '+v.n:'□ ???')).join('\n');if(document.pointerLockElement)document.exitPointerLock();if(ac)ac.suspend()}
 function resume(){$('menu').hidden=true;$('quit').hidden=false;st=was;audio();if(was==='home'){$('home').hidden=false;return}if(!touch)lockP()}
-$('ret').checked=retro;$('ret').onchange=e=>{retro=e.target.checked;pr=Math.min(devicePixelRatio||1,touch?1.4:retro?2:1.5);store.set('ret',retro);size()};$('opz').onclick=()=>{was='home';st='menu';$('home').hidden=true;$('menu').hidden=false;$('quit').hidden=true;$('where').textContent='';$('lista').textContent='Prove '+trov.size+' su 8. Restano in memoria anche se ricominci.'};$('menuB').onclick=pause;$('cont').onclick=resume;$('quit').onclick=()=>{$('menu').hidden=true;toHome();audio()};
+$('ris').checked=rischio;$('ris').onchange=e=>{rischio=e.target.checked;store.set('rischio',rischio);luc=1;bugia=causa=''};$('ret').checked=retro;$('ret').onchange=e=>{retro=e.target.checked;pr=Math.min(devicePixelRatio||1,touch?1.4:retro?2:1.5);store.set('ret',retro);size()};$('opz').onclick=()=>{was='home';st='menu';$('home').hidden=true;$('menu').hidden=false;$('quit').hidden=true;$('where').textContent='';$('lista').textContent='Prove '+trov.size+' su 8. Restano in memoria anche se ricominci.'};$('menuB').onclick=pause;$('cont').onclick=resume;$('quit').onclick=()=>{$('menu').hidden=true;toHome();audio()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(st==='play'||st==='seat')pause();else ac&&ac.suspend()}else if(st!=='menu'&&ac)ac.resume()});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&st==='play'&&!touch&&!document.hidden&&lockWas)pause();lockWas=document.pointerLockElement===cv});let lockWas=false;
 const setFx=v=>{fxOn=v;$('fxM').checked=v;store.set('fx',v)};$('fxM').onchange=e=>setFx(e.target.checked);setFx(fxOn);
 $('sens').value=sens;$('sens').oninput=e=>{sens=+e.target.value;store.set('sens',sens)};$('vol').value=vol;$('vol').oninput=e=>{vol=+e.target.value;store.set('vol',vol);if(master)master.gain.value=vol/100*1.1};
-function homeSet(){round=1;for(let i=0;i<5;i++)lit[i]=1;sky.visible=false;water.visible=true;clearFigs();ghostOff();shade.on=0;under=0;skyFree=0;shore=1;setSign('NETTUNO');P.y=0;keyRoom=3;fear=0;fearT=0;timers=[]}
+function homeSet(){luc=1;bugia=causa='';round=1;for(let i=0;i<5;i++)lit[i]=1;sky.visible=false;water.visible=true;clearFigs();ghostOff();shade.on=0;under=0;skyFree=0;shore=1;setSign('NETTUNO');P.y=0;keyRoom=3;fear=0;fearT=0;timers=[]}
 function toHome(){document.body.classList.remove('bianco');st='home';$('home').hidden=false;$('end').hidden=true;$('menuB').hidden=$('act').hidden=$('dot').hidden=true;$('say').style.opacity=0;black(0);P.x=-6.6;P.z=-2.2;P.room=3;homeSet();const s=store.get('save',null);$('resume').hidden=!(s&&s.round>1);if(s)$('resume').textContent=`Riprendi dal giro ${s.round}`;$('start').textContent='Nuova partita';$('memo').textContent=trov.size||mem.n?`In memoria: ${trov.size} prove su 8, finali ${fin.size} su 2.`:'';$('hud').hidden=$('osd').hidden=true}
 let fin=new Set(store.get('fin',[]));
-function startAt(s){audio();if(!touch){pieno(true);lockP()}$('home').hidden=$('end').hidden=true;$('menuB').hidden=$('dot').hidden=false;Object.assign(P,{x:-1.5,z:5.8,y:0,yaw:0,pitch:0,room:0});R1=s?s.all:null;recs=s?s.recs:{};answers=s?s.ans||[]:[];black(1);phase='go';const via=()=>{begin(s?s.round:1,true);black(0,1800);if(!touch)lockP()};mood(1);if(s){st='play';via()}else{round=1;call(INTRO,via)}}
-const INTRO=['28 dicembre 1997. Stanotte la piscina Nettuno chiude per sempre.','Tu sei il custode. Fai cinque giri. Spegni tutto.','Ci sono otto prove nascoste. Dicono che cosa ti è successo.','Con tutte e otto, la porta sulla strada si apre.','Senza, resti di turno.'];
+function startAt(s){audio();if(!touch){pieno(true);lockP()}$('home').hidden=$('end').hidden=true;$('menuB').hidden=$('dot').hidden=false;Object.assign(P,{x:-1.5,z:5.8,y:0,yaw:0,pitch:0,room:0});R1=s?s.all:null;recs=s?s.recs:{};answers=s?s.ans||[]:[];persiP=s?s.perso||0:0;luc=1;fissoT=buioT=0;bugia=causa='';black(1);phase='go';const via=()=>{begin(s?s.round:1,true);black(0,1800);if(!touch)lockP()};mood(1);if(s){st='play';via()}else{round=1;call(INTRO,via)}}
+const INTRO=['28 dicembre 1997. Stanotte la piscina Nettuno chiude per sempre.','Tu sei il custode. Fai cinque giri. Spegni tutto.','Ci sono otto prove nascoste. Dicono che cosa ti è successo.','Con tutte e otto, la porta sulla strada si apre.','Non fissarlo. Non restare fermo al buio. Se perdi la lucidità, ricominci da capo.'];
 $('start').onclick=()=>startAt(null);$('titolo').onclick=toHome;$('again').onclick=()=>startAt(null);$('resume').onclick=()=>startAt(store.get('save',null));
 
 /* ───────── ciclo ───────── */
 let musT=1,musI=0,bright=0,yawLog=[],stopT=0,turnCd=0;
 function sim(dt){
-  time+=dt;roomT+=dt;for(let i=timers.length;i--;){const t=timers[i];if((t[0]-=dt)<=0){timers.splice(i,1);t[1]()}}
+  time+=dt;roomT+=dt;{const ora=[];timers=timers.filter(t=>(t[0]-=dt)>0||(ora.push(t),false));ora.forEach(t=>t[1]())}
   if(sayT>0&&(sayT-=dt)<=0)$('say').style.opacity=0;
   if(st==='call'){callMin-=dt;if((callT-=dt)<=0)next();return}
   const pl=st==='play';let mx=0,mz=0;if(pl&&!underLock){mx=mvx+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);mz=mvy+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0)}
@@ -584,7 +605,7 @@ function sim(dt){
   yawLog.push([time,P.yaw]);while(yawLog.length&&yawLog[0][0]<time-1.4)yawLog.shift();turnCd-=dt;if(turnCd<0&&yawLog.length&&Math.abs(P.yaw-yawLog[0][1])>2.3){S.back++;turnCd=2.5}
   let see=0;if(ghost.visible&&looking(ghost.position.x,1.3,ghost.position.z,.92))see=1;
   figs.forEach(f=>{if(!f.visible)return;const d=hyp(f.position.x-P.x,f.position.z-P.z),v=looking(f.position.x,P.y+1.2,f.position.z,d<3?.45:.6);if(v&&looking(f.position.x,f.position.y+1.3,f.position.z,.92))see=1;if(!v&&round===4){const y=faceTo(f.position.x,f.position.z,P.x,P.z);if(f.position.y===0){f.rotation.y+=angD(f.rotation.y,y)*Math.min(1,dt*4);if(f.move&&d>1.5){const k=.55*dt/d;f.position.x+=(P.x-f.position.x)*k;f.position.z+=(P.z-f.position.z)*k;f.sd=(f.sd||0)+.55*dt;if(f.sd>.7){f.sd=0;const s=spat(f.position.x,f.position.z);step(.45*s.v,s.pan,1)}}f.hd.rotation.z=d<2.4?.4:0}}});
-  if(see)S.seen+=dt;fearT=clamp((see?.65:0)+(round-1)*.12+(1-litV[P.room])*.22,0,1);
+  if(see)S.seen+=dt;lucidita(dt,see);if(st!=='play')return;fearT=clamp((1-luc)*.75+(see?.65:0)+(round-1)*.12+(1-litV[P.room])*.22,0,1);
   scn&&scn.tick&&scn.tick(dt);tickGhost(dt);
   /* cosa si può fare */
   actF=null;let lb='';const a=ROOMS[0];
@@ -604,7 +625,7 @@ function freccia(){if(roomT<(round===3&&P.room===3?5:22))return'';const m=meta()
 let hudL='',sigT=0;function hud(dt){const on=['play','seat','held'].includes(st),pc=document.body.classList.contains('mouse'),lk=document.pointerLockElement===cv;document.body.classList.toggle('lock',lk);$('clic').hidden=!pc||lk||!(st==='play'||st==='seat');$('tasti').hidden=!pc||st!=='play'||round>1;$('tasti').style.opacity=time<16&&round===1&&!lastL?1:0;$('hud').hidden=$('osd').hidden=!on||phase==='seat'&&st==='held';if(!on)return;
   let q=null,b=9;PV.forEach((v,i)=>{if(pvOn(v,i)&&v.r===P.room){const p=pvPos(v),d=hyp(p[0]-P.x,p[2]-P.z);if(d<b)b=d,q=v}});const n=q&&st==='play'?clamp(Math.ceil((9-b)/1.7),1,5):0;
   if(n){sigT-=dt;if(sigT<0){sigT=.25+b*.22;hiss(3400+rnd()*900,3,.05,.05+.03*n,0,.1)}}
-  const T1=st==='seat'||phase==='seat'?'GIRO 1/5':`GIRO ${round}/5  ${round===5?'':`LUCI ${done}/4  `}PROVE ${trov.size}/8`,O='> '+obiettivo()+freccia(),k=T1+O+n;if(k===hudL)return;hudL=k;$('hudT').textContent=T1;$('hudO').textContent=O;$('sig').textContent=n?'PROVA VICINA '+'\u25AE'.repeat(n)+'\u25AF'.repeat(5-n):''}
+  const T1=st==='seat'||phase==='seat'?'GIRO 1/5':`GIRO ${round}/5  ${round===5?'':`LUCI ${done}/4  `}PROVE ${trov.size}/8`,B=Math.max(1,Math.ceil(luc*10)),LT=rischio&&round<5&&phase!=='seat'&&st!=='seat'?'LUCIDITÀ '+'\u25AE'.repeat(B)+'\u25AF'.repeat(10-B)+(causa?'  '+causa:''):'',O=bugia?'> '+bugia:'> '+obiettivo()+freccia(),k=T1+O+n+LT;if(k===hudL)return;hudL=k;$('hudT').textContent=T1;$('hudO').textContent=O;$('hudO').classList.toggle('falso',!!bugia);$('luc').textContent=LT;$('luc').classList.toggle('giu',!!causa||luc<.45);$('sig').textContent=n?'PROVA VICINA '+'\u25AE'.repeat(n)+'\u25AF'.repeat(5-n):''}
 function simSeat(dt){if(turn){tickTurn(dt);return}tickGhost(dt);let lb='';actF=null;if(phase==='ring2'||phase==='dial'){ringT-=dt;if(ringT<=0){ringT=2.6;ring()}if(phase==='dial'){lb='Parla nella cornetta';actF=dial}}if(lb!==lastL){lastL=lb;$('act').hidden=!lb;$('act').textContent=lb}}
 
 const bodyO={arm:0};let T0=0;
@@ -649,7 +670,7 @@ function world(dt){T0+=dt;const t=T0,r=P.room;cauU.t.value=t;
   /* carillon del menu e dell'ingresso */
   if(ac&&ac.state==='running'&&(st==='home'||st==='end'||r===0&&st==='play'&&round<5)){musT-=dt;if(musT<0){const s=[69,0,72,71,0,64,0,0,65,0,69,68,0,64,0,0,62,0,65,64,0,60,59,0,57,0,0,0,63,0,0,0],n=s[musI++%32];musT=.42+(st==='play'?round*.05:0);if(n){const f=440*2**((n-69-(st==='play'?round-1:0)*.35)/12)*(1+(rnd()-.5)*.009),v=st==='play'?.028:.075;tone(f,f*.998,2.2,v,'triangle',.15,1.4);tone(f*2.76,f*2.76,.35,v*.25,'sine',.15,1);if(musI%8===1)tone(f/4,f/4,3,v*1.1,'triangle',-.2,1)}}}
   /* effetti */
-  const w=fxOn?1:.15;FX.ca=lerp(FX.ca,(.35+fear*.9+(round===3?.35:0))*w,Math.min(1,dt*3));FX.warp=lerp(FX.warp,(fear*.22+(round===3?.16:0))*w,Math.min(1,dt*1.8));FX.flash=lerp(FX.flash,bright||(round===5&&st!=='home'?.12:0),Math.min(1,dt*(bright?.8:2)));FX.mem=lerp(FX.mem,fxOn?(round===3?.8:round===4?.55:0)+fear*.12:0,Math.min(1,dt));if(FX.mem>.88)FX.mem=.88;FX.neg=Math.max(0,FX.neg-dt*6);FX.under=lerp(FX.under,under,Math.min(1,dt*6));FX.sat=lerp(FX.sat,round===5?.15:1.18,Math.min(1,dt*2));
+  const w=fxOn?1:.15;FX.ca=lerp(FX.ca,(.35+fear*.9+(1-luc)*1.1+(round===3?.35:0))*w,Math.min(1,dt*3));FX.warp=lerp(FX.warp,(fear*.22+(1-luc)*.35+(round===3?.16:0))*w,Math.min(1,dt*1.8));FX.flash=lerp(FX.flash,bright||(round===5&&st!=='home'?.12:0),Math.min(1,dt*(bright?.8:2)));FX.mem=lerp(FX.mem,fxOn?(round===3?.8:round===4?.55:0)+fear*.12:0,Math.min(1,dt));if(FX.mem>.88)FX.mem=.88;FX.neg=Math.max(0,FX.neg-dt*6);FX.under=lerp(FX.under,under,Math.min(1,dt*6));FX.sat=lerp(FX.sat,round===5?.15:.35+.83*luc,Math.min(1,dt*2));
   if(ac&&ac.state==='running'&&st!=='menu'){dr.neon.gain.setTargetAtTime(.35*litV[r]*flick*(round===5?0:1),ac.currentTime,.03);dripT-=dt;if(dripT<0){dripT=1+rnd()*(r===3||r===2?3:7);if(round<5)drip()}heartT-=dt;if(heartT<0){heartT=1.15-fear*.5;if(fear>.28)thump(fear*.6)}shepT-=dt;if(shepT<0){shepT=3;if((round===3||turn)&&st!=='home')shep()}
     if(st==='play'&&round>1&&round<5&&rnd()<dt*.045)breath(.09,rnd()<.5?-1:1)}}
 
@@ -671,7 +692,7 @@ let last=0,slow=0,frames=0;
 function tick(dt){hud(dt);if(st==='doc')docT-=dt;if(st==='play'||st==='held'||st==='call')sim(dt);else if(st==='seat'){sim(dt);if(st==='seat')simSeat(dt)}if(st!=='menu')world(dt)}
 function loop(n){requestAnimationFrame(loop);if(window.__stop)return;const raw=(n-last)/1000||.016;last=n;tick(clamp(raw,.001,.05));if(st!=='menu')draw();
   /* se il telefono fatica, abbassa la definizione */frames++;if(raw>.034&&raw<.5)slow++;if(frames>90){if(slow>55&&pr>.6){pr=Math.max(.6,pr*.78);size()}frames=slow=0}}
-toHome();$('boot').addEventListener('animationend',e=>e.target.remove());window.nettuno={PV,prendi,chiudi,trov,uscita,enter,P,tick,draw,begin,flip,S:()=>S,get st(){return st},set st(v){st=v},get round(){return round},get done(){return done},get phase(){return phase},act:()=>actF&&actF(),K,valid,DOORS,WP,SW,FX,get docI(){return docI},call:()=>[callQ.length,callAsk],G};
+toHome();$('boot').addEventListener('animationend',e=>e.target.remove());window.nettuno={get luc(){return luc},set luc(v){luc=v},get persi(){return persi},set rischio(v){rischio=v},figs,PV,prendi,chiudi,trov,uscita,enter,P,tick,draw,begin,flip,S:()=>S,get st(){return st},set st(v){st=v},get round(){return round},get done(){return done},get phase(){return phase},act:()=>actF&&actF(),K,valid,DOORS,WP,SW,FX,get docI(){return docI},call:()=>[callQ.length,callAsk],G};
 if(document.fonts)document.fonts.load('100px "Six Caps"').then(()=>{if(st==='home')setSign('NETTUNO')}).catch(()=>{});
 requestAnimationFrame(loop);
 }
