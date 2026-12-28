@@ -28,9 +28,12 @@ There are two endings.
 | Look | Right thumb | Mouse |
 | Act | On-screen button | E, Space, Enter or click |
 | Answer the phone | Tap | 1, 2, 3 |
-| Pause | Pausa button | P |
+| Pause | Pausa button | P or Esc |
+| Full screen | | F |
 
 ## Run it
+
+On a computer the game goes full screen when it starts.
 
 Everything is in `index.html`, with no build step:
 
