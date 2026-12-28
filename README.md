@@ -19,6 +19,17 @@ Nothing chases you.
 
 There are two endings.
 
+## Losing
+
+Nothing chases you, but you can lose your lucidity ("LUCIDITÀ").
+
+- It drops when you stare at your double, stand still in the dark, or let the figures of round four get close.
+- When it is low, the picture degrades and the game lies to you. False objectives are handwritten in red.
+- It recovers in lit rooms, when you find evidence and when you answer the phone.
+- At zero the round restarts, you forget one piece of evidence, and another you stays in the pool until you get out.
+
+This can be turned off in the options.
+
 ## Controls
 
 | | Phone | Computer |
