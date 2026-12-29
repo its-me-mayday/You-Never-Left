@@ -26,7 +26,8 @@ There are two endings, and both explain the story.
 
 Nothing chases you, but you can lose your lucidity ("LUCIDITÀ").
 
-- It drops when you stare at your double, stand still in the dark, or let the figures of round four get close.
+- It drops when you stare at your double or stand still in the dark.
+- In round four the figures stop while you look at them and come closer when you turn away. They cost you lucidity only if they reach you in the dark. Once the light is on, that room is safe.
 - When it is low, the picture degrades and the game lies to you. False objectives are handwritten in red.
 - It recovers in lit rooms, when you find evidence and when you answer the phone.
 - At zero the round restarts, you forget one piece of evidence, and another you stays in the pool until you get out.
