@@ -18,21 +18,15 @@ Nothing chases you.
 
 - There are four rounds of the building, with two new pieces of evidence in each, then a last one to leave. What to do next is always shown at the top left.
 - A "PROVA VICINA" signal tells you when evidence is close. The diary in the pause menu says where the missing pages are.
-- If something is still missing in the last round, answer the phone to go back and look for it.
+- Leave a room without its evidence and the door brings you back into the same room.
 
-There are two endings, and both explain the story.
+There are two endings, and both explain the story. In the last round you choose whether to leave or to stay.
 
-## Losing
+## No game over
 
-Nothing chases you, but you can lose your lucidity ("LUCIDITÀ").
+You cannot lose. The rooms are what holds you: every time a room starts again it is a little more wrong, and another you stays in the pool. In round four the figures stop while you look at them and come closer when you turn away.
 
-- It drops when you stare at your double or stand still in the dark.
-- In round four the figures stop while you look at them and come closer when you turn away. They cost you lucidity only if they reach you in the dark. Once the light is on, that room is safe.
-- When it is low, the picture degrades and the game lies to you. False objectives are handwritten in red.
-- It recovers in lit rooms, when you find evidence and when you answer the phone.
-- At zero the round restarts, you forget one piece of evidence, and another you stays in the pool until you get out.
-
-This can be turned off in the options.
+Things happen at random in every room, and the vending machine never does the same thing twice until you have seen all twelve outcomes.
 
 ## Controls
 
