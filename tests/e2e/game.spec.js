@@ -71,7 +71,7 @@ test('every room is drawn in every round without shader errors', async ({ page }
   expect(errors).toEqual([]);
 });
 
-test('every drink, disturbance, reaction and switch can be drawn', async ({ page }, { project }) => {
+test('every drink and disturbance can be drawn', async ({ page }, { project }) => {
   test.skip(project.name === 'phone', 'the same scenes as on the desktop');
   const errors = watchErrors(page);
   await open(page);
@@ -115,6 +115,18 @@ test('every drink, disturbance, reaction and switch can be drawn', async ({ page
         }
       });
     }
+  });
+  expect(errors).toEqual([]);
+});
+
+test('every reaction, surreal event and way to pull a switch can be drawn', async ({ page }, { project }) => {
+  test.skip(project.name === 'phone', 'the same scenes as on the desktop');
+  const errors = watchErrors(page);
+  await open(page);
+  await page.locator('#start').click();
+  await page.evaluate(() => {
+    const n = globalThis.neverLeft;
+    while (n.game.mode === 'call') n.tick(1 / 20);
     n.beginRound(1);
     for (const react of Object.values(n.REACTIONS)) {
       react();
