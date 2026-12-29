@@ -23,3 +23,41 @@ export function throughPoints(a, b, c, d, t) {
   const [t2, t3] = [t * t, t * t * t];
   return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
 }
+
+/** Like smoothstep, but it also starts and stops accelerating gently. */
+export function smootherstep(edge0, edge1, x) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+/** How much of the way to go in `dt`, the same at any frame rate. */
+export const portion = (speed, dt) => 1 - Math.exp(-speed * dt);
+
+/**
+ * A value that follows its target with some weight: it speeds up, slows down and never
+ * overshoots.
+ */
+export class Weighted {
+  velocity = 0;
+
+  constructor(value = 0) {
+    this.value = value;
+  }
+
+  jumpTo(value) {
+    this.value = value;
+    this.velocity = 0;
+    return value;
+  }
+
+  /** @param {number} seconds roughly how long it takes to get there */
+  follow(target, seconds, dt) {
+    const omega = 2 / seconds;
+    const distance = this.value - target;
+    const push = (this.velocity + omega * distance) * dt;
+    const decay = Math.exp(-omega * dt);
+    this.velocity = (this.velocity - omega * push) * decay;
+    this.value = target + (distance + push) * decay;
+    return this.value;
+  }
+}

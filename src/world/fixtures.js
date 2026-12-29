@@ -2,7 +2,7 @@
 import { random } from '../core/random.js';
 import { game, player, view } from '../core/state.js';
 import { ROOM } from '../domain/building.js';
-import { lerp } from '../domain/math.js';
+import { Weighted, lerp, portion } from '../domain/math.js';
 import { DRAINED_ROUND } from '../domain/rounds.js';
 import { doors } from './building.js';
 import { lockers } from './changing-room.js';
@@ -30,7 +30,10 @@ export function animateFixtures(dt) {
 
 function animateDoors(dt) {
   for (const door of doors) {
-    door.o = lerp(door.o, door.to, Math.min(1, dt * (door.to ? 2.4 : 9)));
+    // Someone else may have put it somewhere at once.
+    const weighted = (door.weighted ??= new Weighted());
+    if (Math.abs(weighted.value - door.o) > 0.001) weighted.jumpTo(door.o);
+    door.o = weighted.follow(door.to, door.to ? 0.75 : 0.18, dt);
     door.h.rotation.y = door.base + door.sgn * door.o * 1.65 * (door.axis === 'x' ? -1 : 1);
   }
 }
@@ -39,7 +42,7 @@ function animateDoors(dt) {
 function animateLevers(dt) {
   for (const lamp of switches) {
     if (!lamp || lamp.lever.isHeld) continue;
-    lamp.lever.rotation.x = lerp(lamp.lever.rotation.x, lamp.lever.to, Math.min(1, dt * 18));
+    lamp.lever.rotation.x = lerp(lamp.lever.rotation.x, lamp.lever.to, portion(18, dt));
   }
 }
 
@@ -48,7 +51,11 @@ function animateLockers(dt) {
     if (locker.shake > 0) {
       locker.shake -= dt;
       locker.rotation.y = Math.sin(view.clock * 70) * 0.06;
-    } else locker.rotation.y = lerp(locker.rotation.y, locker.to ?? 0, Math.min(1, dt * 5));
+    } else {
+      const weighted = (locker.weighted ??= new Weighted());
+      if (Math.abs(weighted.value - locker.rotation.y) > 0.001) weighted.jumpTo(locker.rotation.y);
+      locker.rotation.y = weighted.follow(locker.to ?? 0, 0.34, dt);
+    }
   }
 }
 

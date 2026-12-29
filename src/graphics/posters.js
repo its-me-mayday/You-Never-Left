@@ -1,8 +1,51 @@
 import { PI } from '../core/random.js';
 import { game } from '../core/state.js';
+import { clamp } from '../domain/math.js';
 import { t, tLines } from '../i18n/index.js';
 import { drawLines } from './paper.js';
 import { FONT_POP, PICTOGRAMS, drawPictogram, drawText } from './print.js';
+
+/** The walls change with every round: the last entry is for the white one. */
+const now = () => clamp(game.paintedRound, 1, 5) - 1;
+const byRound = (key) => tLines(key)[now()];
+const linesByRound = (key) => tLines(`poster.${key}.round${now() + 1}`);
+
+/** The cat, seen from behind, then someone who is not a cat, then nobody. */
+function catPhoto(g, W, H) {
+  if (game.paintedRound > 4) return;
+  if (game.paintedRound === 4) {
+    g.fillStyle = '#4a443c';
+    g.beginPath();
+    g.arc(W * 0.5, H * 0.31, W * 0.085, 0, 7);
+    g.fill();
+    g.beginPath();
+    g.ellipse(W * 0.5, H * 0.6, W * 0.21, H * 0.2, 0, PI, 0);
+    g.fill();
+    return;
+  }
+  g.fillStyle = '#5a5248';
+  g.beginPath();
+  g.ellipse(W * 0.5, H * 0.49, W * 0.2, H * 0.1, 0, 0, 7);
+  g.fill();
+  g.beginPath();
+  g.arc(W * 0.5, H * 0.35, W * 0.115, 0, 7);
+  g.fill();
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(W * (0.5 + s * 0.11), H * 0.34);
+    g.lineTo(W * (0.5 + s * 0.105), H * 0.24);
+    g.lineTo(W * (0.5 + s * 0.025), H * 0.285);
+    g.fill();
+  }
+  // In the second round it has turned away.
+  if (game.paintedRound === 2) return;
+  g.fillStyle = '#e8d84a';
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(W * (0.5 + s * 0.048), H * 0.345, 13, 9, 0, 0, 7);
+    g.fill();
+  }
+}
 
 export const POSTERS = {
   hours(g, W, H) {
@@ -11,8 +54,9 @@ export const POSTERS = {
     g.fillStyle = '#fff';
     drawText(g, t('poster.hours.title'), W / 2, H * 0.075, 48, W * 0.88);
     drawText(g, t('poster.hours.season'), W / 2, H * 0.148, 28, W * 0.8);
-    const sunday = t(game.paintedRound > 1 ? 'poster.hours.always' : 'poster.hours.closed');
-    const hours = ['9 - 22', '9 - 22', '9 - 22', '9 - 22', '9 - 23', '10 - 20', sunday];
+    const isStuck = game.paintedRound === 3 || game.paintedRound === 4;
+    const week = ['9 - 22', '9 - 22', '9 - 22', '9 - 22', '9 - 23', '10 - 20'];
+    const hours = [...(isStuck ? week.map(() => '23:40') : week), byRound('poster.hours.sunday')];
     tLines('poster.hours.days').forEach((a, i) => {
       const b = hours[i];
       const y = H * (0.265 + i * 0.092);
@@ -28,7 +72,7 @@ export const POSTERS = {
     });
     g.textAlign = 'center';
     g.fillStyle = '#22303a';
-    drawText(g, t('poster.hours.lastEntry'), W / 2, H * 0.945, 25, W * 0.86);
+    drawText(g, byRound('poster.hours.lastEntry'), W / 2, H * 0.945, 25, W * 0.86);
   },
   aquafit(g, W, H) {
     const q = g.createLinearGradient(0, 0, 0, H);
@@ -45,7 +89,9 @@ export const POSTERS = {
     g.strokeStyle = '#2a1a5a';
     g.lineCap = 'round';
     g.lineWidth = 24;
-    for (const x of [0.3, 0.5, 0.7]) {
+    // One of them is gone, then all of them are.
+    const people = [[0.3, 0.5, 0.7], [0.3, 0.7], [0.3, 0.5, 0.7], [0.5], []][now()];
+    for (const x of people) {
       const X = W * x;
       const Y = H * (x === 0.5 ? 0.36 : 0.42);
       g.beginPath();
@@ -60,20 +106,24 @@ export const POSTERS = {
       g.lineTo(X + 42, Y - 26);
       g.stroke();
     }
+    // In the third round the water is above their heads.
+    const level = game.paintedRound === 3 ? 0.24 : 0.56;
+    g.globalAlpha = game.paintedRound === 3 ? 0.62 : 1;
     for (let k = 0; k < 3; k++) {
       g.fillStyle = ['#17a0c0', '#0e7fa8', '#0a5f8c'][k];
       g.beginPath();
       g.moveTo(0, H);
       for (let x = 0; x <= W; x += 12) {
-        g.lineTo(x, H * (0.56 + k * 0.055) + Math.sin(x * 0.03 + k * 2) * 11);
+        g.lineTo(x, H * (level + k * 0.055) + Math.sin(x * 0.03 + k * 2) * 11);
       }
       g.lineTo(W, H);
       g.fill();
     }
+    g.globalAlpha = 1;
     g.fillStyle = '#fff';
-    drawText(g, t('poster.aquafit.title'), W / 2, H * 0.13, 100, W * 0.9, FONT_POP, '');
-    drawText(g, t('poster.aquafit.days'), W / 2, H * 0.79, 46, W * 0.86);
-    drawText(g, t('poster.aquafit.place'), W / 2, H * 0.88, 34, W * 0.86);
+    drawText(g, byRound('poster.aquafit.title'), W / 2, H * 0.13, 100, W * 0.9, FONT_POP, '');
+    drawText(g, byRound('poster.aquafit.days'), W / 2, H * 0.79, 46, W * 0.86);
+    drawText(g, byRound('poster.aquafit.place'), W / 2, H * 0.88, 34, W * 0.86);
   },
   trophy(g, W, H) {
     g.fillStyle = '#0c3f7a';
@@ -97,54 +147,26 @@ export const POSTERS = {
     g.fillStyle = '#c8301c';
     g.fillRect(0, H * 0.77, W, H * 0.12);
     g.fillStyle = '#fff';
-    drawText(g, t('poster.trophy.date'), W / 2, H * 0.832, 58, W * 0.88);
-    drawText(g, t('poster.trophy.text'), W / 2, H * 0.945, 34, W * 0.84);
+    drawText(g, byRound('poster.trophy.date'), W / 2, H * 0.832, 58, W * 0.88);
+    drawText(g, byRound('poster.trophy.text'), W / 2, H * 0.945, 34, W * 0.84);
   },
   passes(g, W, H) {
     g.fillStyle = '#c8301c';
     drawText(g, t('poster.passes.title'), W / 2, H * 0.2, 110, W * 0.86);
     g.fillStyle = '#22303a';
-    drawText(g, t('poster.passes.text'), W / 2, H * 0.44, 50, W * 0.86);
+    drawText(g, byRound('poster.passes.text'), W / 2, H * 0.44, 50, W * 0.86);
     g.fillRect(40, H * 0.56, W - 80, 4);
-    drawLines(g, tLines('poster.passes.prices'), W / 2, H * 0.69, H * 0.16, 46, W * 0.86);
+    drawLines(g, linesByRound('passes.prices'), W / 2, H * 0.69, H * 0.16, 46, W * 0.86);
   },
   cat(g, W, H) {
     g.fillStyle = '#22262a';
-    drawText(g, t('poster.cat.title'), W / 2, H * 0.1, 96, W * 0.86);
+    drawText(g, byRound('poster.cat.title'), W / 2, H * 0.1, 96, W * 0.86);
     g.fillStyle = '#d8d2c0';
     g.fillRect(W * 0.14, H * 0.18, W * 0.72, H * 0.42);
-    g.fillStyle = '#5a5248';
-    g.beginPath();
-    g.ellipse(W * 0.5, H * 0.49, W * 0.2, H * 0.1, 0, 0, 7);
-    g.fill();
-    g.beginPath();
-    g.arc(W * 0.5, H * 0.35, W * 0.115, 0, 7);
-    g.fill();
-    for (const s of [-1, 1]) {
-      g.beginPath();
-      g.moveTo(W * (0.5 + s * 0.11), H * 0.34);
-      g.lineTo(W * (0.5 + s * 0.105), H * 0.24);
-      g.lineTo(W * (0.5 + s * 0.025), H * 0.285);
-      g.fill();
-    }
-    g.fillStyle = '#e8d84a';
-    for (const s of [-1, 1]) {
-      g.beginPath();
-      g.ellipse(W * (0.5 + s * 0.048), H * 0.345, 13, 9, 0, 0, 7);
-      g.fill();
-    }
+    catPhoto(g, W, H);
     g.fillStyle = '#22262a';
-    drawText(
-      g,
-      game.paintedRound > 2 ? t('poster.cat.yourName') : t('poster.cat.name'),
-      W / 2,
-      H * 0.665,
-      58,
-      W * 0.86,
-      '"Reenie Beanie",cursive',
-      '',
-    );
-    drawText(g, t('poster.cat.text'), W / 2, H * 0.735, 46, W * 0.88, '"Reenie Beanie",cursive', '');
+    drawText(g, byRound('poster.cat.name'), W / 2, H * 0.665, 58, W * 0.86, '"Reenie Beanie",cursive', '');
+    drawText(g, byRound('poster.cat.text'), W / 2, H * 0.735, 46, W * 0.88, '"Reenie Beanie",cursive', '');
     g.fillRect(0, H * 0.8, W, 2);
     for (let i = 0; i < 7; i++) {
       const x = (i * W) / 7;
@@ -173,19 +195,21 @@ export const POSTERS = {
     g.lineTo(W - 14, H * 0.27);
     g.fill();
     g.fillStyle = '#b0281c';
-    drawText(g, t('poster.calendar.month'), W / 2, H * 0.335, 66, W * 0.88);
+    drawText(g, byRound('poster.calendar.month'), W / 2, H * 0.335, 66, W * 0.88);
     tLines('poster.calendar.days').forEach((d, i) => {
       g.fillStyle = i === 6 ? '#b0281c' : '#5a6066';
       drawText(g, d, W * (0.11 + i * 0.13), H * 0.43, 38);
     });
+    const isStuck = game.paintedRound === 3 || game.paintedRound === 4;
+    const crossed = [28, 29, 32, 0, 0][now()];
     for (let n = 1; n <= 31; n++) {
       const c = (n - 1) % 7;
       const r = ((n - 1) / 7) | 0;
       const x = W * (0.11 + c * 0.13);
       const y = H * (0.52 + r * 0.098);
       g.fillStyle = c === 6 || n === 8 || n === 25 || n === 26 ? '#b0281c' : '#22303a';
-      drawText(g, game.paintedRound > 2 ? '28' : '' + n, x, y, 46);
-      if (n < 28) {
+      drawText(g, isStuck ? '28' : '' + n, x, y, 46);
+      if (n < crossed) {
         g.strokeStyle = '#22303a88';
         g.lineWidth = 4;
         g.beginPath();
@@ -193,7 +217,7 @@ export const POSTERS = {
         g.lineTo(x + 20, y - 18);
         g.stroke();
       }
-      if (n === 28) {
+      if (n === 28 ? game.paintedRound < 5 : game.paintedRound === 4) {
         g.strokeStyle = '#d8301c';
         g.lineWidth = 7;
         g.beginPath();
@@ -207,7 +231,8 @@ export const POSTERS = {
     g.fillRect(0, 0, W, H * 0.13);
     g.fillStyle = '#fff';
     drawText(g, t('poster.rules.title'), W / 2, H * 0.068, 72, W * 0.86);
-    const bans = tLines(`poster.rules.round${Math.min(game.paintedRound, 4)}`);
+    const bans = tLines(`poster.rules.round${now() + 1}`);
+    const isForbidden = game.paintedRound < 5;
     const R = [
       [
         t('poster.rules.cap'),
@@ -223,7 +248,7 @@ export const POSTERS = {
         0,
       ],
       [t('poster.rules.shower'), PICTOGRAMS.shower, 0],
-      [bans[0], PICTOGRAMS.runner, 1],
+      [bans[0], PICTOGRAMS.runner, isForbidden],
       [
         bans[1],
         (q) => {
@@ -232,7 +257,7 @@ export const POSTERS = {
           PICTOGRAMS.runner(q);
           q.restore();
         },
-        1,
+        isForbidden,
       ],
       [
         bans[2],
@@ -244,7 +269,7 @@ export const POSTERS = {
           q.fillRect(-0.2, 0.3, 0.16, 0.55);
           q.fillRect(0.04, 0.3, 0.16, 0.55);
         },
-        1,
+        isForbidden,
       ],
     ];
     R.forEach(([text, f, no], i) => {
@@ -297,8 +322,8 @@ export const POSTERS = {
     g.fillStyle = '#ffd23a';
     drawText(g, t('poster.belongings.title'), W / 2, H * 0.125, 96, W * 0.88);
     g.fillStyle = '#1a1a1a';
-    drawLines(g, tLines('poster.belongings.lines'), W / 2, H * 0.39, H * 0.175, 82, W * 0.88);
-    drawText(g, t('poster.belongings.text'), W / 2, H * 0.92, 30, W * 0.86);
+    drawLines(g, linesByRound('belongings.lines'), W / 2, H * 0.39, H * 0.175, 82, W * 0.88);
+    drawText(g, byRound('poster.belongings.text'), W / 2, H * 0.92, 30, W * 0.86);
   },
   shifts(g, W, H) {
     const F = '"Cutive Mono",monospace';
@@ -307,24 +332,25 @@ export const POSTERS = {
     g.fillRect(36, H * 0.14, W - 72, 3);
     g.textAlign = 'left';
     const names = ['Bruni', 'Sala', '-', '-', 'Bruni', 'Sala', ''];
-    tLines('poster.shifts.days').forEach((a, i) => {
+    tLines('poster.shifts.days').forEach((day, i, days) => {
+      const a = game.paintedRound === 3 ? days[6] : day;
       const b = names[i];
       const y = H * (0.23 + i * 0.095);
       g.fillStyle = '#22262a';
       drawText(g, a, 46, y, 36, 190, F, '');
       if (game.paintedRound > 1 && i < 6) {
         g.fillStyle = '#1a3a9a';
-        drawText(g, t('poster.shifts.you'), 290, y, 62, 190, '"Reenie Beanie",cursive', '');
+        drawText(g, byRound('poster.shifts.who'), 290, y, 62, 190, '"Reenie Beanie",cursive', '');
       } else {
         drawText(g, b, 280, y, 36, 190, F, '');
       }
       if (i === 6) {
         g.fillStyle = '#1a3a9a';
-        drawText(g, t('poster.shifts.you'), 290, y, 74, 190, '"Reenie Beanie",cursive', '');
+        drawText(g, byRound('poster.shifts.who'), 290, y, 74, 190, '"Reenie Beanie",cursive', '');
       }
     });
     g.textAlign = 'center';
     g.fillStyle = '#c8281c';
-    drawText(g, t('poster.shifts.last'), W / 2, H * 0.93, 66, W * 0.8, '"Reenie Beanie",cursive', '');
+    drawText(g, byRound('poster.shifts.last'), W / 2, H * 0.93, 66, W * 0.8, '"Reenie Beanie",cursive', '');
   },
 };

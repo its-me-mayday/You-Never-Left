@@ -75,6 +75,9 @@ export function animateWelding(dt) {
       .setRGB(1.6, 0.5 + 0.4 * random() * (on ? 1 : 0), 0.12)
       .multiplyScalar(on ? 1 : clamp(1.6 - (game.sealedTime - 9) * 0.25, 0.25, 1));
   }
+  // The drops follow the torch up, and stay.
+  const top = m.visible ? m.position.y + 1.05 * m.scale.y : 0;
+  rooms[0].weldUpTo(top);
   if (!on) {
     return;
   }

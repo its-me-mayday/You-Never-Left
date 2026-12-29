@@ -1,12 +1,19 @@
 /** What the caretaker carries against anxiety. */
+import { playerBody } from '../actors/human.js';
 import { clack } from '../audio/sounds.js';
-import { hiss, tone } from '../audio/synth.js';
+import { coverEars, hiss, tone } from '../audio/synth.js';
+import { sinkTape, startTape, stopTape } from '../audio/tape.js';
+import { random } from '../core/random.js';
 import { game, isMode, player, worry } from '../core/state.js';
 import { ROOM } from '../domain/building.js';
-import { Equipment } from '../domain/equipment.js';
+import { Equipment, LOW_BATTERY_SECONDS, TAPE_SECONDS } from '../domain/equipment.js';
 import { LAST_ROUND } from '../domain/rounds.js';
-import { drinkFromCup, isHandBusy, pressPlay } from '../hands/first-person.js';
+import { composeTape } from '../domain/tape-music.js';
+import { drinkFromCup, isHandBusy, putHeadphonesOn, takeHeadphonesOff } from '../hands/first-person.js';
 import { say } from '../ui/messages.js';
+
+/** Scenes that take control away make the tape last longer than its batteries. */
+const ROOM_TO_SPARE = 14;
 
 export const equipment = new Equipment();
 
@@ -33,13 +40,46 @@ const USES = {
       say('kit.batteryLow', 2, false);
       return;
     }
-    pressPlay(() => {
-      equipment.play();
-      clack(0.45, 0.2);
-      say('kit.tape', 2.5, false);
-    });
+    hiss(700, 0.8, 0.5, 0.14, 0, 0.2, 0.5);
+    putHeadphonesOn(
+      () => coverEars(true),
+      () => {
+        clack(0.45, 0.2);
+        equipment.play();
+        game.isSheltered = playerBody.headphones.isWorn = true;
+        startTape(composeTape(TAPE_SECONDS + ROOM_TO_SPARE, random));
+        say('kit.tape', 3.5, false);
+      },
+    );
   },
 };
+
+let isSinking = false;
+
+/** @returns {number} how much anxiety the music takes away in this time */
+export function listen(dt) {
+  const relief = equipment.update(dt);
+  if (!game.isSheltered) return relief;
+  if (equipment.isPlaying && equipment.secondsLeft < LOW_BATTERY_SECONDS && !isSinking) {
+    isSinking = true;
+    sinkTape(LOW_BATTERY_SECONDS);
+  }
+  if (!equipment.isPlaying) {
+    stopListening();
+    takeHeadphonesOff();
+    say('kit.tapeOver', 2, false);
+  }
+  return relief;
+}
+
+/** The building comes back, wherever the song was. */
+export function stopListening() {
+  equipment.stop();
+  isSinking = false;
+  game.isSheltered = playerBody.headphones.isWorn = false;
+  stopTape();
+  coverEars(false);
+}
 
 export const ITEMS = Object.keys(USES);
 export const useItem = (id) => canUse() && USES[id]?.();

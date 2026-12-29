@@ -184,7 +184,7 @@ describe('rooms', () => {
       ['Accetta solo lire', 'Accetta solo lire', 'di nuovo al suo posto', 'di nuovo al suo posto'],
     ],
     [0, -2.9, 1.6, 0.2, 'foglio dei turni'],
-    [0, -0.85, 1.7, 0.2, 'I giorni sono tutti barrati'],
+    [0, -0.85, 1.7, 0.2, ['tutti barrati', 'tutti barrati', 'sono il 28', 'sono il 28']],
     [0, 0.38, 1.7, 0.2, 'gatto smarrito'],
     [0, -1.6, 1.4, 0.2, 'telefono a gettoni'],
     [0, -0.2, 2.4, 0.2, 'La lancetta trema'],
@@ -216,6 +216,40 @@ describe('rooms', () => {
       n.findAction().run();
       expect($('say').getAttribute('aria-label')).toContain([expected].flat()[round - 1] ?? expected);
     }
+  });
+
+  it('have different papers on the walls in every round', () => {
+    const papers = (round) => {
+      beginAt(round, [0, 1, 2, 3, 4, 5, 6, 7]);
+      return [...n.rooms[0].board, n.rooms[0].calendar, n.rooms[0].cat].map((paper) => {
+        let texts = '';
+        paper.traverse(({ material }) => {
+          const context = material?.map?.image?.getContext?.('2d');
+          if (context) texts += [...context.texts].join('|');
+        });
+        return texts;
+      });
+    };
+    const rounds = [1, 2, 3, 4, 5].map(papers);
+    const changes = rounds[0].map((_, i) => new Set(rounds.map((round) => round[i])).size);
+    // The calendar alone shows the second round only by crossing out today.
+    expect(changes).toEqual([5, 5, 5, 5, 5, 4, 5]);
+  });
+
+  it('show one body in the mirror, with two arms', () => {
+    beginAt(1);
+    Object.assign(n.player, { x: -8.8, z: 5, y: 0, room: 1, yaw: Math.PI });
+    me.wait(1);
+    const hands = n.handsInView();
+    expect(hands.length).toBeGreaterThan(0);
+    const show = n.hideFromMirrors();
+    expect(n.handsInView()).toEqual([]);
+    show();
+    expect(n.handsInView()).toEqual(hands);
+    n.drawFrame();
+    expect(n.handsInView()).toEqual(hands);
+    expect(n.playerBody.torch.isWorn).toBe(true);
+    expect(n.playerBody.torch.visible).toBe(false);
   });
 
   it('never say where things are', () => {

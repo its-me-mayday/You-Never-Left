@@ -13,7 +13,9 @@ import { EVIDENCE, EvidenceBook } from '../../src/domain/evidence.js';
 import { fearLevel } from '../../src/domain/fear.js';
 import { addToTotals, emptyTotals, Habits, longestStop, longestStopsIn } from '../../src/domain/habits.js';
 import { HIDING_PLACES, hideEvidence, isValidHiding } from '../../src/domain/hiding-places.js';
-import { throughPoints } from '../../src/domain/math.js';
+import { BREATH_RELIEF, Breathing } from '../../src/domain/breathing.js';
+import { composeTape } from '../../src/domain/tape-music.js';
+import { Weighted, portion, smootherstep, throughPoints } from '../../src/domain/math.js';
 import { Mode, ModeMachine } from '../../src/domain/mode-machine.js';
 import { followVelocity } from '../../src/domain/movement.js';
 import * as objective from '../../src/domain/objective.js';
@@ -311,6 +313,88 @@ describe('what the caretaker carries', () => {
     expect([kit.isPlaying, kit.play()]).toEqual([false, false]);
     for (let t = 0; t < 90; t++) kit.update(1);
     expect(kit.play()).toBe(true);
+  });
+});
+
+describe('breathing', () => {
+  const run = (lungs, seconds, isHeld) => {
+    const seen = { relief: 0, events: [] };
+    for (let t = 0; t < seconds; t += 0.05) {
+      const { relief, event } = lungs.update(0.05, isHeld);
+      seen.relief += relief;
+      if (event) seen.events.push(event);
+    }
+    return seen;
+  };
+  it('calms with a full breath, held and let go', () => {
+    const lungs = new Breathing();
+    expect(run(lungs, 1, false)).toEqual({ relief: 0, events: [] });
+    expect(run(lungs, 3.6, true).events).toEqual(['in']);
+    expect(lungs.phase).toBe('full');
+    const out = run(lungs, 4.6, false);
+    expect(out.events).toEqual(['out', 'done']);
+    expect(out.relief).toBeCloseTo(BREATH_RELIEF, 1);
+    expect([lungs.streak, lungs.isActive]).toEqual([1, false]);
+  });
+  it('counts for less when it is shallow, and for nothing when it is a gasp', () => {
+    const lungs = new Breathing();
+    run(lungs, 2.2, true);
+    const { relief, events } = run(lungs, 4.6, false);
+    expect(relief).toBeGreaterThan(0.02);
+    expect(relief).toBeLessThan(BREATH_RELIEF * 0.7);
+    expect([events, lungs.streak]).toEqual([['out'], 0]);
+    run(lungs, 0.5, true);
+    expect(run(lungs, 4, false).relief).toBe(0);
+  });
+  it('ends in a cough when it is held too long', () => {
+    const lungs = new Breathing();
+    expect(run(lungs, 6.22, true).events).toEqual(['in', 'cough']);
+  });
+  it('goes straight into the next breath if one asks for it', () => {
+    const lungs = new Breathing();
+    run(lungs, 3.6, true);
+    run(lungs, 0.1, false);
+    run(lungs, 4.4, true);
+    expect([lungs.phase, lungs.streak]).toEqual(['in', 1]);
+  });
+});
+
+describe('weight', () => {
+  it('starts and stops gently, and arrives without going past', () => {
+    const thing = new Weighted(0);
+    const places = Array.from({ length: 60 }, () => thing.follow(1, 0.3, 1 / 30));
+    expect(places[0]).toBeLessThan(places[1] - places[0] + 0.05);
+    expect(Math.max(...places)).toBeLessThanOrEqual(1);
+    expect(places[59]).toBeCloseTo(1, 3);
+    expect(thing.jumpTo(5)).toBe(5);
+    expect(thing.velocity).toBe(0);
+    expect([-1, 0.5, 2].map((x) => smootherstep(0, 1, x))).toEqual([0, 0.5, 1]);
+  });
+  it('covers the same distance at any frame rate', () => {
+    const left = (steps) => (1 - portion(5, 1 / steps)) ** steps;
+    expect(left(30)).toBeCloseTo(left(120));
+  });
+});
+
+describe('the music on the tape', () => {
+  const tape = (seed, seconds = 38) => composeTape(seconds, seededRandom(seed * 7919191));
+  it('is long enough, with every instrument, in tune', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const notes = tape(seed);
+      const end = Math.max(...notes.map(({ at, seconds }) => at + seconds));
+      expect(end).toBeGreaterThanOrEqual(38);
+      expect(new Set(notes.map(({ voice }) => voice))).toEqual(
+        new Set(['pad', 'bass', 'hat', 'kick', 'snare', 'lead']),
+      );
+      expect(notes.every(({ at, seconds }) => at >= 0 && seconds > 0)).toBe(true);
+      const lead = notes.filter(({ voice }) => voice === 'lead').map(({ note }) => note);
+      expect(Math.min(...lead)).toBeGreaterThan(60);
+      expect(Math.max(...lead)).toBeLessThan(92);
+    }
+  });
+  it('is never the same song', () => {
+    const songs = Array.from({ length: 30 }, (_, i) => JSON.stringify(tape(i + 1)));
+    expect(new Set(songs).size).toBe(30);
   });
 });
 

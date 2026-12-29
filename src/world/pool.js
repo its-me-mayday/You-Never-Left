@@ -137,6 +137,7 @@ import { materials, phong } from '../render/materials.js';
 import { makeTexture } from '../render/textures.js';
 import { rooms } from './building.js';
 import { addCylinder, neonMaterials } from './lamps.js';
+import { mergeParts } from './merge.js';
 import { addBox, addMesh } from './primitives.js';
 
 export const laneRopes = new THREE.Group();
@@ -158,6 +159,7 @@ function furnishPool() {
       c.rotation.z = PI / 2;
     }
   }
+  mergeParts(laneRopes);
   for (let i = 0; i < 8; i++) {
     b(-7.8 + i * 3 + 0.6, 6.55, -17.8, -7.8 + i * 3 + 0.8, 6.95, -0.15, materials.metal).castShadow = false;
   }

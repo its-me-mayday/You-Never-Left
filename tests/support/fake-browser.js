@@ -57,12 +57,14 @@ export class FakeAudioContext {
       connect: (target) => target,
       start: () => this.started++,
       stop() {},
+      disconnect() {},
     };
     for (const name of params) node[name] = new FakeParam();
     return node;
   }
   createGain = () => this.#node('gain');
-  createOscillator = () => this.#node('frequency');
+  createOscillator = () => this.#node('frequency', 'detune');
+  createConstantSource = () => this.#node('offset');
   createBiquadFilter = () => this.#node('frequency', 'Q');
   createBufferSource = () => this.#node();
   createConvolver = () => this.#node();

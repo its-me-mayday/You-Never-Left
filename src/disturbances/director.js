@@ -27,7 +27,8 @@ export function scheduleDisturbances(room, repeats) {
   const first = repeats ? 2.2 : 4.5 + random() * 3;
   const second = first + 9 + random() * 4;
   const moments = repeats ? [first, second, first + 20] : [first, second];
-  for (const moment of moments) after(moment, () => isMode('play', 'doc') && runDisturbance(room));
+  for (const moment of moments)
+    after(moment, () => isMode('play', 'doc') && !game.isSheltered && runDisturbance(room));
 }
 
 export function animateDisturbances(dt) {

@@ -6,10 +6,12 @@ describe('anxiety', () => {
   let me;
   let $;
   let press;
+  let dispatchKey;
   beforeAll(async () => {
     const started = await startGame({ storage: { night: nightAt(2) } });
     ({ n, me, $ } = started);
-    press = (code) => started.browser.dispatch(started.browser.document.body, 'keydown', { code });
+    dispatchKey = (type, code) => started.browser.dispatch(started.browser.document.body, type, { code });
+    press = (code) => dispatchKey('keydown', code);
     $('resume').click();
     me.wait(3);
     me.isCalm = false;
@@ -61,11 +63,11 @@ describe('anxiety', () => {
     standIn(1, 1, -9, 4);
     n.game.anxiety = 0.35;
     $('walkman').click();
-    me.wait(1.5);
+    me.wait(3.5);
     expect($('walkman').textContent).toMatch(/^Walkman \d+ s$/);
     press('Digit2');
     n.drawFrame();
-    me.wait(15);
+    me.wait(24);
     expect(n.game.anxiety).toBeLessThan(0.2);
     expect($('walkman').textContent).toMatch(/%$/);
     n.useItem('walkman');
@@ -73,6 +75,66 @@ describe('anxiety', () => {
     n.equipment.battery = 1;
     me.wait(0.1);
     expect($('walkman').textContent).toBe('Walkman pronto');
+  });
+
+  describe('goes down with the breath', () => {
+    let release;
+    beforeAll(() => {
+      release = (code) => dispatchKey('keyup', code);
+    });
+    const good = () => {
+      press('Digit3');
+      me.wait(3.6);
+      expect($('breath').hidden).toBe(false);
+      expect($('breathWord').textContent).toBe('rilascia');
+      release('Digit3');
+      me.wait(2);
+      expect($('breathBubbles').childElementCount).toBeGreaterThan(2);
+      me.wait(2.6);
+    };
+
+    it('more with each one, and it costs nothing', () => {
+      standIn(1, 1, -9, 4);
+      n.game.anxiety = 0.9;
+      for (let i = 1; i <= 4; i++) good();
+      expect(n.game.anxiety).toBeLessThan(0.45);
+      expect(n.breathing.streak).toBe(4);
+      expect(said()).toContain('Tre.');
+      me.wait(0.1);
+      expect($('breath').hidden).toBe(true);
+    });
+
+    it('but not while walking, nor with too much air', () => {
+      standIn(1, 1, -9, 4);
+      press('KeyR');
+      me.wait(7);
+      expect(said()).toContain('Tossisci');
+      release('KeyR');
+      press('KeyR');
+      me.wait(1);
+      expect(n.breathing.isActive).toBe(true);
+      n.keys.KeyW = true;
+      me.wait(0.6);
+      expect(n.breathing.isActive).toBe(false);
+      n.keys.KeyW = false;
+      release('KeyR');
+    });
+
+    it('also with the button on the screen', () => {
+      standIn(1, 1, -9, 4);
+      me.wait(1);
+      const button = $('breathe');
+      const send = (type) =>
+        button.dispatchEvent(new globalThis.window.Event(type, { bubbles: true, cancelable: true }));
+      send('pointerdown');
+      me.wait(0.5);
+      expect(n.breathing.phase).toBe('in');
+      send('pointerup');
+      me.wait(0.1);
+      expect(n.breathing.phase).toBe('out');
+      expect(send('contextmenu')).toBe(false);
+      me.wait(4);
+    });
   });
 
   it('has only what is in the pockets', () => {

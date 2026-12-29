@@ -2,7 +2,7 @@
  * What things do when they are touched, by name. Each entry starts an animation that puts
  * everything back at the end.
  */
-import { applyPose, caretaker, placeFigure } from '../actors/statues.js';
+import { placeFigure } from '../actors/statues.js';
 import { breath, clack, creak, slam, spatial, step, sting, thump } from '../audio/sounds.js';
 import { hiss, setShowerNoise, tone } from '../audio/synth.js';
 import { PI, random } from '../core/random.js';
@@ -21,6 +21,7 @@ import { fan } from '../world/pump-room.js';
 import { curtain } from '../world/showers.js';
 import { drops, leaveFootprint } from '../world/traces.js';
 import { cues, react } from './kit.js';
+import { answerFromInside, knockOnGlass } from './knock.js';
 import { aimArm, arms, blood, coins, eye, hair, ink, sheets, stain, stream } from './props.js';
 
 const HIDDEN = -9;
@@ -182,53 +183,6 @@ function clock() {
   );
 }
 
-/** Knocking on the glass of the booth is not a good idea. */
-function booth() {
-  if (!caretaker.visible) return;
-  const position = caretaker.position.clone();
-  const pose = [caretaker.c.geometry, caretaker.hips.position.clone(), caretaker.hips.quaternion.clone()];
-  const { y: turn } = caretaker.rotation;
-  const z = clamp(player.z, 0.6, 2.1);
-  const leap = cues([
-    [0.1, () => clack(0.5, 0.2)],
-    [0.35, () => clack(0.5, 0.2)],
-    [
-      1.5,
-      () => {
-        applyPose(caretaker, 0);
-        caretaker.position.set(1.34, 0, z);
-        caretaker.rotation.y = PI / 2;
-        slam(1);
-        sting(0.5);
-        glitch(0.3, 0.8);
-        touchPalm(0, 0.972, 1.5, z - 0.24, -PI / 2, 0.2, 1);
-        touchPalm(1, 0.972, 1.53, z + 0.24, -PI / 2, -0.2, -1);
-      },
-    ],
-    [2.7, () => glitch(0.35, 0.5)],
-    [2.8, goBack],
-  ]);
-  function goBack() {
-    caretaker.position.copy(position);
-    caretaker.c.geometry = pose[0];
-    caretaker.hips.position.copy(pose[1]);
-    caretaker.hips.quaternion.copy(pose[2]);
-    caretaker.rotation.y = turn;
-    caretaker.head.rotation.z = 0;
-  }
-  react(
-    6,
-    (t) => {
-      leap(t);
-      if (t > 1.5 && t < 2.8) caretaker.head.rotation.z = 0.35 + Math.sin(t * 40) * 0.04;
-    },
-    () => {
-      goBack();
-      wipePalms();
-    },
-  );
-}
-
 /** From the street, many hands push back. */
 function streetDoor() {
   const hands = Array.from({ length: 9 }, (_, i) => [
@@ -270,10 +224,10 @@ function mirrorFigure() {
     (t) => {
       if (hasGone) return;
       steps(t);
-      const arrival = [0.9, 1.8, 2.7, 3.5].filter((at) => t > at).length;
+      const arrival = [0.9, 1.8, 2.7, 3.5].reduce((sum, at) => sum + smoothstep(at - 0.35, at + 0.2, t), 0);
       figure.position.set(player.x + 0.62 - arrival * 0.05, 0.001, player.z - 2.6 + arrival * 0.5);
       figure.rotation.y = headingTo(figure.position.x, figure.position.z, player.x, player.z);
-      figure.head.rotation.z = arrival > 3 ? 0.45 : 0;
+      figure.head.rotation.z = 0.45 * smoothstep(3.2, 4, arrival);
       const isTurning = canSee(figure.position.x, 1.5, figure.position.z, 0.3);
       if (!isTurning && t < 4.9) return;
       vanish();
@@ -599,7 +553,7 @@ export const REACTIONS = {
   cat,
   phone,
   clock,
-  booth,
+  booth: () => knockOnGlass(answerFromInside),
   streetDoor,
   mirror: mirrorFigure,
   lockers: lockerRow,

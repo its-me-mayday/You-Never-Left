@@ -9,6 +9,10 @@ export const audio = {
   lowpass: null,
   reverb: null,
   effects: null,
+  /** Straight to the ears, past the rooms. */
+  output: null,
+  /** What headphones let through of everything else. */
+  ears: null,
   noise: null,
   drone: null,
 };
@@ -29,6 +33,13 @@ export const muffle = (frequency, seconds) =>
   audio.lowpass && glide(audio.lowpass.frequency, frequency, seconds);
 export const unmuffle = (seconds) => muffle(OPEN, seconds);
 
+/** With headphones on, the building is far away. */
+export function coverEars(isCovered) {
+  if (!audio.ears) return;
+  glide(audio.ears.filter.frequency, isCovered ? 520 : OPEN, 0.18);
+  glide(audio.ears.gain.gain, isCovered ? 0.3 : 1, 0.18);
+}
+
 export function startAudio() {
   if (audio.context) {
     audio.context.resume();
@@ -45,7 +56,11 @@ export function startAudio() {
   audio.lowpass = audio.context.createBiquadFilter();
   audio.lowpass.type = 'lowpass';
   audio.lowpass.frequency.value = 19000;
-  audio.lowpass.connect(co);
+  audio.output = co;
+  audio.ears = { filter: audio.context.createBiquadFilter(), gain: audio.context.createGain() };
+  audio.ears.filter.type = 'lowpass';
+  audio.ears.filter.frequency.value = OPEN;
+  audio.lowpass.connect(audio.ears.filter).connect(audio.ears.gain).connect(co);
   audio.master = audio.context.createGain();
   applyVolume();
   audio.master.connect(audio.lowpass);

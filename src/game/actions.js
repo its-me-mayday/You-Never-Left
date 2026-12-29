@@ -13,6 +13,7 @@ import { phoneDialogue } from '../domain/phone-dialogue.js';
 import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND } from '../domain/rounds.js';
 import { reachFor } from '../hands/first-person.js';
 import { isReacting } from '../interactions/kit.js';
+import { answerFromInside, knockOnGlass } from '../interactions/knock.js';
 import { pullSwitch } from '../interactions/pull-switch.js';
 import { REACTIONS } from '../interactions/reactions.js';
 import { answerPhone } from '../phone/phone-call.js';
@@ -102,6 +103,11 @@ function examine() {
   return offer(found.label, () => {
     clack(0.12);
     say(found.text, 4, false);
+    if (found.label === 'knock' && !isReacting()) {
+      if (found.reaction) worry(SHOCK.touched);
+      knockOnGlass(found.reaction ? answerFromInside : () => {});
+      return;
+    }
     reachFor(found.at);
     if (!found.reaction || isReacting()) return;
     worry(SHOCK.touched);

@@ -19,6 +19,7 @@ export function updateKitBar(isVisible) {
   const isUseful = isVisible && game.phase === 'walk' && game.round < LAST_ROUND;
   $('kit').hidden = !isUseful;
   if (!isUseful) return;
+  if ($('breathe').textContent !== t('breath.button')) $('breathe').textContent = t('breath.button');
   for (const id of ITEMS) {
     const text = `${t(`kit.${id}`)} ${left[id]()}`;
     if ($(id).textContent !== text) $(id).textContent = text;

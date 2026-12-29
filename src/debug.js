@@ -1,6 +1,6 @@
 /** With `?debug` in the address, tests and curious people can drive the game by hand. */
 import { playback } from './actors/double.js';
-import { double } from './actors/human.js';
+import { double, playerBody } from './actors/human.js';
 import { caretaker, figures } from './actors/statues.js';
 import { settings } from './core/settings.js';
 import { game, input, player, view } from './core/state.js';
@@ -10,13 +10,14 @@ import { ROOM_PATHS } from './domain/building.js';
 import { EVIDENCE } from './domain/evidence.js';
 import { HIDING_PLACES } from './domain/hiding-places.js';
 import { findAction } from './game/actions.js';
+import { breathing } from './game/breath.js';
 import { equipment, useItem } from './game/calm.js';
 import { closeDocument, collectEvidence } from './game/evidence-search.js';
 import { canStandAt, keys } from './game/movement.js';
 import { evidenceBook, hiding, lostSelves, memory } from './game/progress.js';
 import { beginRound, enterRoom } from './game/rounds.js';
 import { evidenceAt, placeOf } from './game/search.js';
-import { handLooksBack } from './hands/first-person.js';
+import { handLooksBack, handsInView, hideFromMirrors } from './hands/first-person.js';
 import { translator } from './i18n/index.js';
 import { isReacting } from './interactions/kit.js';
 import { TWISTS, forceTwist, pullSwitch } from './interactions/pull-switch.js';
@@ -87,6 +88,10 @@ export function exposeDebug(tick) {
       hiding,
       HIDING_PLACES,
       equipment,
+      breathing,
+      playerBody,
+      hideFromMirrors,
+      handsInView,
       useItem,
       SURREAL,
       movedDoorPlace,

@@ -6,7 +6,8 @@ import { RESTLESS_LEVEL, SURREAL_LEVEL, anxietyRate, restlessPause } from '../do
 import { ROOM } from '../domain/building.js';
 import { LAST_ROUND } from '../domain/rounds.js';
 import { runSurreal } from '../surreal/director.js';
-import { equipment } from './calm.js';
+import { breathing } from './breath.js';
+import { listen, stopListening } from './calm.js';
 
 let wait = 0;
 let isSurrealNext = true;
@@ -14,9 +15,13 @@ let isSurrealNext = true;
 export const resetUnease = () => (wait = 0);
 
 export function updateUnease(dt, isWatchingSomeone) {
-  if (game.phase !== 'walk' || game.round >= LAST_ROUND) return;
-  worry(-equipment.update(dt));
-  if (player.room === ROOM.LOBBY) return;
+  if (game.phase !== 'walk' || game.round >= LAST_ROUND) {
+    stopListening();
+    return;
+  }
+  worry(-listen(dt));
+  if (player.room === ROOM.LOBBY || game.isSheltered) return;
+  if (breathing.isActive) return;
   worry(anxietyRate({ round: game.round, light: game.glow[player.room], isWatchingSomeone }) * dt);
   disturb(dt);
 }

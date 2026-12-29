@@ -8,6 +8,7 @@ import { showAction } from '../ui/action-button.js';
 import { updateDialogue } from '../ui/dialogue.js';
 import { fadeSpeech } from '../ui/messages.js';
 import { findAction } from './actions.js';
+import { stopBreathing, updateBreath } from './breath.js';
 import { speakToDouble, updateTurning } from './endings.js';
 import { crossDoors, remember, walk } from './movement.js';
 import { updateUnease } from './unease.js';
@@ -29,6 +30,7 @@ export function simulate(dt) {
   else if (isMode('seat')) simulateSeat(dt);
   // While something else has control, there is nothing to press.
   else showAction(null);
+  if (!isMode('play')) stopBreathing();
 }
 
 function simulateWalk(dt, moved) {
@@ -38,6 +40,7 @@ function simulateWalk(dt, moved) {
   const isWatchingSomeone = updateFigures(dt);
   remember(dt, moved, isWatchingSomeone);
   updateUnease(dt, isWatchingSomeone);
+  updateBreath(dt);
   game.fearTarget = fearLevel({
     anxiety: game.anxiety,
     isWatchingSomeone,

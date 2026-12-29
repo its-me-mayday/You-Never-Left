@@ -8,14 +8,17 @@ import { handGeometries } from '../actors/anatomy.js';
 import { skinMaterial } from '../actors/skin.js';
 import { PI } from '../core/random.js';
 import { game, isMode, player, view } from '../core/state.js';
-import { angleDelta, clamp, lerp, smoothstep } from '../domain/math.js';
+import { Weighted, angleDelta, clamp, lerp, portion, smootherstep, smoothstep } from '../domain/math.js';
 import { LAST_ROUND } from '../domain/rounds.js';
+import { buildFlashlight } from '../graphics/flashlight.js';
+import { buildHeadphones } from '../graphics/headphones.js';
+import { cues } from '../interactions/kit.js';
 import { aimArm } from '../interactions/props.js';
 import { isPulling } from '../interactions/pull-switch.js';
 import { phoneCall } from '../phone/phone-call.js';
 import { materials, phong } from '../render/materials.js';
 import { camera, scene, vec } from '../render/renderer.js';
-import { addSleeve, gripGeometry } from '../vending/props.js';
+import { addSleeve, gripGeometry, leftHand, rightHand } from '../vending/props.js';
 import { vending } from '../vending/steps.js';
 import { addMesh } from '../world/primitives.js';
 
@@ -36,22 +39,6 @@ function buildFist() {
   addSleeve(inner, 1).rotation.set(-0.3, 0, -0.12);
   fist.add(inner);
   return fist;
-}
-
-function buildFlashlight() {
-  const flashlight = new THREE.Group();
-  const along = (geometry, material, z) => {
-    const mesh = addMesh(flashlight, geometry, material, 0, 0, z, false);
-    mesh.rotation.x = PI / 2;
-    return mesh;
-  };
-  along(cylinder(0.019, 0.019, 0.2), materials.black, 0);
-  along(cylinder(0.0205, 0.0205, 0.012), materials.yellow, 0.088);
-  along(cylinder(0.02, 0.036, 0.055), materials.black, 0.125);
-  along(cylinder(0.038, 0.038, 0.02), materials.chrome, 0.16);
-  const lens = along(cylinder(0.033, 0.033, 0.004), new THREE.MeshBasicMaterial({ color: 0xfff2cc }), 0.17);
-  addMesh(flashlight, new THREE.BoxGeometry(0.012, 0.01, 0.03), materials.red, 0, 0.02, 0.07, false);
-  return { flashlight, lens };
 }
 
 function buildCup() {
@@ -112,13 +99,30 @@ const cup = buildCup();
 const { walkman, reels } = buildWalkman();
 right.add(openHand, fist, cup, walkman);
 
+/** The headphones, with a hand on each side. */
+const headset = new THREE.Group();
+const { headphones, setOpen } = buildHeadphones();
+const holders = [-1, 1].map((side) => {
+  const holder = new THREE.Group();
+  holder.scale.x = side;
+  const hand = new THREE.Group();
+  addMesh(hand, gripGeometry, skinMaterial(), 0, 0, 0, false);
+  addSleeve(hand, 1).rotation.set(0.1, 0, -0.1);
+  holder.add(hand);
+  headset.add(holder);
+  return { holder, hand };
+});
+headset.add(headphones);
+headset.visible = false;
+viewModel.add(headset);
+
 /** Someone else's, for when it gets worse. */
 const stranger = new THREE.Group();
 addMesh(stranger, handGeometries[1], skinMaterial(), 0, 0, 0, false);
 addSleeve(stranger, 1).rotation.set(0.1, 0, 0);
 stranger.visible = false;
 viewModel.add(stranger);
-for (const group of [left, right, stranger]) group.scale.setScalar(SCALE);
+for (const group of [left, right, stranger, headset]) group.scale.setScalar(SCALE);
 
 /** Turns a closed hand: `elbow` is where the arm goes, `axis` where what it holds points. */
 const turnFist = (elbow, axis) => {
@@ -141,11 +145,22 @@ const FACE_TURN = turnOpen(vec(0.12, -1, 0.16), vec(-0.15, 0.1, 1));
 const CUP_TURN = turnFist(vec(0.75, -0.5, 0.35), vec(0, 1, 0.05));
 const TAPE_TURN = turnOpen(vec(0.5, -0.5, 0.7), vec(-0.1, 0.7, 0.7));
 
+holders.forEach(({ hand }) => {
+  hand.quaternion.copy(turnOpen(vec(0.55, -0.8, 0.25), vec(-1, -0.1, 0)));
+  hand.position.set(0.03, 0.075, 0.005).applyQuaternion(hand.quaternion);
+});
+
 /** What the right hand is doing: `null` or `{ name, time, seconds, update }`. */
 let gesture = null;
-const now = { position: vec(0, 0, 0), turn: REST_TURN.clone() };
+/** Where the headphones are, while they are in the hands. */
+let headsetPose = null;
+const now = { position: vec(0, -0.3, -0.3), turn: REST_TURN.clone() };
+/** The hand has a weight, so it does not change direction in an instant. */
+const axes = ['x', 'y', 'z'].map((axis) => ({ axis, weighted: new Weighted(now.position[axis]) }));
+const sway = { x: new Weighted(), y: new Weighted(), stride: new Weighted() };
 const target = { position: vec(0, 0, 0), turn: REST_TURN.clone() };
 let lowered = 1;
+let stowed = 0;
 let strangerTime = Infinity;
 const inertia = { yaw: 0, pitch: 0, lastYaw: 0, lastPitch: 0 };
 
@@ -158,9 +173,29 @@ function corner() {
 const makeGesture = (name, seconds, update) => {
   gesture = { name, time: 0, seconds, update };
 };
+/**
+ * What the arms do, for whoever sees the player from outside: from 0, hanging, to 1.
+ * @returns {{ torch: number, right: number, both: number }}
+ */
+export const armsFromOutside = () => ({
+  torch: (1 - lowered) * (1 - stowed),
+  right: isPulling() || gesture ? 1 : 0,
+  both: headsetPose ? 1 : 0,
+});
+
+const ownHands = [viewModel, rightHand, leftHand];
+export const handsInView = () => ownHands.filter(({ visible }) => visible);
+
+/** They are only for the eyes of the player: in a mirror there is a body for that. */
+export function hideFromMirrors() {
+  const own = handsInView();
+  own.forEach((group) => (group.visible = false));
+  return () => own.forEach((group) => (group.visible = true));
+}
+
 export const isHandBusy = () => gesture !== null && gesture.name !== 'reach';
 
-const wave = (t, rise, fall, end) => smoothstep(0, rise, t) * (1 - smoothstep(end - fall, end, t));
+const wave = (t, rise, fall, end) => smootherstep(0, rise, t) * (1 - smootherstep(end - fall, end, t));
 
 /** The hand goes out to what is being touched. */
 export function reachFor([x, y, z]) {
@@ -174,6 +209,26 @@ export function reachFor([x, y, z]) {
     const k = wave(t, 0.28, 0.4, 0.85);
     target.position.lerpVectors(rest, point, k);
     target.turn.copy(REST_TURN).slerp(REACH_TURN, k);
+  });
+}
+
+const KNOCK_TURN = turnFist(vec(0.42, -0.62, 0.66), vec(0.72, -0.34, -0.6));
+
+/** The knuckles hit the glass at the given times, and bounce back. */
+export function knockWith(times, onHit) {
+  const hits = cues(times.map((at) => [at, onHit]));
+  const last = times[times.length - 1];
+  makeGesture('knock', last + 0.75, (t, rest) => {
+    hits(t);
+    const up = smootherstep(0.1, 0.55, t) * (1 - smootherstep(last + 0.15, last + 0.7, t));
+    const blow = times.reduce(
+      (most, at) => Math.max(most, smoothstep(at - 0.17, at, t) * (1 - smoothstep(at, at + 0.15, t))),
+      0,
+    );
+    target.position.lerpVectors(rest, vec(0.055, -0.012 - 0.012 * blow, -0.215 - 0.075 * blow), up);
+    target.turn.copy(REST_TURN).slerp(KNOCK_TURN, up);
+    // The wrist gives the blow.
+    target.turn.premultiply(new THREE.Quaternion().setFromAxisAngle(vec(1, 0, 0), (0.42 - 0.62 * blow) * up));
   });
 }
 
@@ -192,17 +247,42 @@ export function drinkFromCup(onSip) {
   });
 }
 
-export function pressPlay(onPress) {
-  let hasPressed = false;
-  makeGesture('walkman', 2.8, (t, rest) => {
-    target.position.lerpVectors(rest, vec(0.075, -0.09, -0.25), wave(t, 0.6, 0.6, 2.7));
-    if (t > 0.9 && !hasPressed) {
-      hasPressed = true;
-      onPress();
-    }
-    if (hasPressed) reels.forEach((reel) => (reel.rotation.x += 0.06));
+const HEADSET_SECONDS = 2;
+const DECK_SECONDS = 2.8;
+
+/** Both hands pull the headphones over the head, then the right one presses play. */
+export function putHeadphonesOn(onCovered, onPress) {
+  const run = cues([
+    [1.6, onCovered],
+    [HEADSET_SECONDS + 0.95, onPress],
+  ]);
+  makeGesture('walkman', HEADSET_SECONDS + DECK_SECONDS, (t, rest) => {
+    run(t);
+    headsetPose = headsetOnWay(t);
+    const k = wave(t - HEADSET_SECONDS, 0.6, 0.6, DECK_SECONDS - 0.1);
+    target.position.lerpVectors(rest, vec(0.075, -0.09, -0.25), k);
     target.turn.copy(TAPE_TURN);
+    if (t > HEADSET_SECONDS + 0.95) reels.forEach((reel) => (reel.rotation.x += 0.06));
   });
+}
+
+/** The same way back, faster. */
+export function takeHeadphonesOff() {
+  if (isHandBusy()) return;
+  makeGesture('headset', 1.3, (t) => (headsetPose = headsetOnWay((1.3 - t) * 1.7)));
+}
+
+/** From below the picture, up in front of the eyes, and back over the head. */
+function headsetOnWay(t) {
+  if (t >= HEADSET_SECONDS) return null;
+  const up = smootherstep(0, 0.85, t);
+  const over = smootherstep(0.9, 2, t);
+  return {
+    y: lerp(-0.36, -0.035, up) + 0.11 * Math.sin(over * PI * 0.75),
+    z: lerp(-0.3, -0.27, up) + 0.33 * over,
+    open: smoothstep(0.55, 1.05, t) * (1 - smoothstep(1.7, 2, t)),
+    turn: lerp(-0.5, 0.12, up) - 0.5 * over,
+  };
 }
 
 /** The right hand rises on its own, opens, and looks back. */
@@ -225,6 +305,7 @@ export const strangerReaches = () => (strangerTime = 0);
 
 export function resetHands() {
   gesture = null;
+  headsetPose = null;
   strangerTime = Infinity;
   stranger.visible = false;
 }
@@ -236,10 +317,10 @@ const isOutOfSight = () =>
   Boolean(phoneCall.mode === 'player' || phoneCall.mode === 'hangUp');
 
 function followLook(dt) {
-  const k = Math.min(1, dt * 9);
-  const swing = (value) => clamp(value, -0.05, 0.05);
-  inertia.yaw = lerp(inertia.yaw, swing(angleDelta(inertia.lastYaw, player.yaw)), k);
-  inertia.pitch = lerp(inertia.pitch, swing(player.pitch - inertia.lastPitch), k);
+  // Radians per second, so that it feels the same at any frame rate.
+  const swing = (value) => clamp(value / Math.max(dt, 0.004), -3, 3) / 60;
+  inertia.yaw = sway.x.follow(swing(angleDelta(inertia.lastYaw, player.yaw)), 0.22, dt);
+  inertia.pitch = sway.y.follow(swing(player.pitch - inertia.lastPitch), 0.22, dt);
   inertia.lastYaw = player.yaw;
   inertia.lastPitch = player.pitch;
 }
@@ -255,28 +336,46 @@ export function animateHands(dt) {
   lowered = lerp(lowered, isOutOfSight() ? 1 : 0, 1 - Math.exp(-dt * 7));
   viewModel.visible = lowered < 0.97 && !isMode('home', 'end');
   // The other right hand is on the switch.
-  right.visible = !isPulling();
+  right.visible = !isPulling() && !headset.visible;
   viewModel.position.copy(camera.position);
   viewModel.quaternion.copy(camera.quaternion);
   const { x, y } = corner();
-  const stride = Math.min(1, player.speed / 2);
+  const stride = sway.stride.follow(Math.min(1, player.speed / 2), 0.35, dt);
   const bobX = Math.sin(player.bob * 0.5) * 0.011 * stride;
-  const bobY = -Math.abs(Math.cos(player.bob * 0.5)) * 0.012 * stride;
+  const bobY = -(0.5 + 0.5 * Math.cos(player.bob)) * 0.012 * stride;
   const breathing = Math.sin(view.clock * 1.1) * 0.002;
   const swayX = inertia.yaw * 0.45;
   const swayY = -inertia.pitch * 0.4 + breathing + bobY;
 
-  left.position.set(x * 0.98 - bobX - swayX + tremor(1), y + swayY + lowered * FAR_BELOW + tremor(2), -0.31);
+  // The torch goes down for a moment: both hands are needed.
+  stowed = lerp(stowed, headsetPose ? 1 : 0, 1 - Math.exp(-dt * 9));
+  left.position.set(
+    x * 0.98 - bobX - swayX + tremor(1),
+    y + swayY + (lowered + stowed) * FAR_BELOW + tremor(2),
+    -0.31,
+  );
   left.quaternion.copy(TORCH_TURN);
   lens.material.color.setScalar(game.round === LAST_ROUND || view.flicker < 0.5 ? 0.12 : 1);
 
+  moveHeadset();
   moveRight(dt, vec(x + bobX + swayX, y + 0.02 + swayY, -0.3));
   moveStranger(dt);
+}
+
+function moveHeadset() {
+  headset.visible = headsetPose !== null && !isPulling();
+  if (!headset.visible) return;
+  const { y, z, open, turn } = headsetPose;
+  headset.position.set(tremor(3), y + lowered * FAR_BELOW, z);
+  headset.rotation.x = turn;
+  setOpen(open);
+  holders.forEach(({ holder }, i) => (holder.position.x = (i ? 1 : -1) * (0.118 + open * 0.03)));
 }
 
 function moveRight(dt, rest) {
   target.position.copy(rest);
   target.turn.copy(REST_TURN);
+  headsetPose = null;
   if (gesture) {
     gesture.time += dt;
     if (gesture.time >= gesture.seconds) gesture = null;
@@ -285,10 +384,12 @@ function moveRight(dt, rest) {
   const holds = gesture?.name;
   cup.visible = holds === 'cup';
   walkman.visible = holds === 'walkman';
-  fist.visible = cup.visible;
+  fist.visible = cup.visible || holds === 'knock';
   openHand.visible = !fist.visible;
-  now.position.lerp(target.position, 1 - Math.exp(-dt * 22));
-  now.turn.slerp(target.turn, 1 - Math.exp(-dt * 14));
+  for (const { axis, weighted } of axes) {
+    now.position[axis] = weighted.follow(target.position[axis], holds === 'knock' ? 0.03 : 0.09, dt);
+  }
+  now.turn.slerp(target.turn, portion(holds === 'knock' ? 40 : 11, dt));
   right.position.copy(now.position);
   right.position.x += tremor(4);
   right.position.y += tremor(5) + lowered * FAR_BELOW;

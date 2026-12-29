@@ -28,8 +28,14 @@ const EXAMINABLES = [
     () => `examine.machine${game.round < 3 ? 'Missing' : 'Returned'}`,
   ],
   [ROOM.LOBBY, [-2.9, 1.6, 0.2], 'examine', () => 'examine.shifts', 'board'],
-  [ROOM.LOBBY, [-0.85, 1.7, 0.2], 'touch', () => 'examine.calendar', 'calendar'],
-  [ROOM.LOBBY, [0.38, 1.7, 0.2], 'lift', () => 'examine.cat', 'cat'],
+  [
+    ROOM.LOBBY,
+    [-0.85, 1.7, 0.2],
+    'touch',
+    () => `examine.calendar${game.round < 3 ? '' : 'Stuck'}`,
+    'calendar',
+  ],
+  [ROOM.LOBBY, [0.38, 1.7, 0.2], 'lift', () => `examine.cat${game.round < 4 ? '' : 'Found'}`, 'cat'],
   [ROOM.LOBBY, [-1.6, 1.4, 0.2], 'examine', () => 'examine.phone', 'phone'],
   [ROOM.LOBBY, [-0.2, 2.4, 0.2], 'examine', () => 'examine.clock', 'clock'],
   [

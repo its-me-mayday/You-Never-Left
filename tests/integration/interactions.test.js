@@ -82,15 +82,16 @@ describe('touching things', () => {
     expect(n.findAction().label).toBe(`action.${PLACES[name][3]}`);
     n.findAction().run();
     expect($('say').getAttribute('aria-label')).toBeTruthy();
-    expect(n.isReacting()).toBe(true);
+    if (name !== 'booth') expect(n.isReacting()).toBe(true);
     const seen = new Set();
+    if (name === 'booth') me.waitUntil(() => n.game.mode === 'play', 3, 'the end of the knocking');
     for (let i = 0; i < 26; i++) {
       me.wait(0.5);
       n.drawFrame();
       seen.add(picture() + shown());
       expect(n.game.mode).toBe('play');
     }
-    if (!['streetDoor', 'lockers', 'shower', 'block', 'fan'].includes(name))
+    if (!['streetDoor', 'lockers', 'shower', 'block', 'fan', 'booth'].includes(name))
       expect(seen.size).toBeGreaterThan(1);
     expect(n.isReacting()).toBe(false);
     expect(picture()).toBe(before);
@@ -100,11 +101,32 @@ describe('touching things', () => {
     for (const round of [2, 3, 4]) {
       standAt(name, round);
       n.REACTIONS[name]();
-      me.wait(1.9);
+      me.wait(name === 'booth' ? 3.9 : 1.9);
       n.beginRound(round);
       expect(n.isReacting()).toBe(false);
       expect(n.figures.some((f) => f.visible)).toBe(false);
     }
+  });
+
+  it('knocks on the glass, and someone knocks back', () => {
+    standAt('booth', 1);
+    n.player.x = -0.7;
+    n.findAction().run();
+    expect(n.game.mode).toBe('held');
+    me.wait(0.8);
+    n.drawFrame();
+    expect(n.player.x).toBeGreaterThan(0.3);
+    expect(Math.sin(n.player.yaw)).toBeCloseTo(-1);
+    me.waitUntil(() => n.game.mode === 'play', 3, 'letting go');
+    me.wait(1.6);
+    expect(n.caretaker.visible).toBe(false);
+    n.drawFrame();
+    me.wait(5);
+    expect(n.caretaker.visible).toBe(true);
+    standAt('booth', 5);
+    n.findAction().run();
+    me.wait(4);
+    expect([n.game.mode, n.isReacting(), n.caretaker.visible]).toEqual(['play', false, false]);
   });
 
   it('reacts one thing at a time', () => {

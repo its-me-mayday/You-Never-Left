@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { PI } from '../core/random.js';
 import { clamp, lerp } from '../domain/math.js';
+import { buildFlashlight } from '../graphics/flashlight.js';
+import { buildHeadphones } from '../graphics/headphones.js';
 import { scene, vec } from '../render/renderer.js';
 import { addMesh } from '../world/primitives.js';
 import { ARM_ANGLE, SHOULDER, bodyGeometry, handGeometries, headGeometry } from './anatomy.js';
 import { skinMaterial } from './skin.js';
 
 const handOffset = -0.278;
-function createHuman() {
+export function createHuman() {
   const g = new THREE.Group();
   const ms = [skinMaterial(true), skinMaterial()];
   const bn = (p, x, y, z) => {
@@ -76,7 +78,8 @@ const kneeBend = (phase) => 0.95 * swell(phase + PI / 2) ** 2 + 0.16 * swell(pha
 /**
  * One step of the walk. The hips lead, the chest answers, and the arms arrive a little later.
  * @param {number} v metres per second
- * @param {{ arm?: number, nod?: number, head?: number, tilt?: number }} o
+ * @param {{ arm?: number, nod?: number, head?: number, tilt?: number, left?: number, right?: number, both?: number }} o
+ *   `left` and `right` hold a forearm out, `both` takes the hands to the ears
  */
 export function animateHuman(h, dt, v, o = {}) {
   h.amp = lerp(h.amp, clamp(v / 1.6, 0, 1.25), 1 - Math.exp(-dt * 6));
@@ -113,6 +116,11 @@ export function animateHuman(h, dt, v, o = {}) {
       side * (0.13 + (up ? 0.2 : 0) + breathing * 0.004),
     );
     arm.k.rotation.x = 0.16 + 0.12 * a + 0.2 * a * swing;
+    const out = (side < 0 ? o.left : o.right) || 0;
+    const ears = o.both || 0;
+    arm.a.rotation.x = lerp(lerp(arm.a.rotation.x, 0.42 + swing * 0.05 * a, out), 1.15, ears);
+    arm.a.rotation.z = lerp(arm.a.rotation.z, side * 0.62, ears);
+    arm.k.rotation.x = lerp(lerp(arm.k.rotation.x, 1.12, out), 2.25, ears);
   }
   h.ra.position.set(0.016 * s * a + 0.012 * shift, -0.026 * a * swell(phase * 2), 0);
   h.ra.rotation.y = s * 0.08 * a;
@@ -125,12 +133,24 @@ export function animateHuman(h, dt, v, o = {}) {
     (o.tilt || 0) - 0.015 * s * a,
   );
 }
-export const setBodyVisible = (h, on) =>
+export function setBodyVisible(h, on) {
   h.ms.forEach((m) => {
     m.colorWrite = on;
     m.depthWrite = on;
   });
+  h.worn?.forEach((thing) => (thing.visible = on && thing.isWorn));
+}
 export const playerBody = createHuman();
+playerBody.headphones = buildHeadphones().headphones;
+playerBody.torch = buildFlashlight().flashlight;
+playerBody.worn = [playerBody.headphones, playerBody.torch];
+playerBody.worn.forEach((thing) => (thing.isWorn = thing.visible = false));
+playerBody.headphones.position.y = 0.05;
+playerBody.head.add(playerBody.headphones);
+// It points where the forearm does.
+playerBody.torch.position.set(0, handOffset - 0.09, 0.02);
+playerBody.torch.rotation.x = PI / 2;
+playerBody.AL.k.add(playerBody.torch);
 export const double = createHuman();
 export const shadow = createHuman();
 double.visible = shadow.visible = false;

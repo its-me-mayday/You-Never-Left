@@ -37,6 +37,8 @@ export const game = {
   glow: [1, 1, 1, 1, 1],
   /** From 0 to 1, see `domain/anxiety.js`. */
   anxiety: 0,
+  /** With the headphones on: nothing moves, nobody comes closer. */
+  isSheltered: false,
   roomRepeats: 0,
   repeats: 0,
   fear: 0,
@@ -110,8 +112,6 @@ export const view = {
   noteIn: 1,
   noteIndex: 0,
   dripIn: 2,
-  tapeIn: 0,
-  tapeIndex: 0,
   heartIn: 0,
   shepardIn: 0,
 };

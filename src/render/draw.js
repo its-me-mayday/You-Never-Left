@@ -4,6 +4,7 @@ import { figures, statueMaterial } from '../actors/statues.js';
 import { settings } from '../core/settings.js';
 import { game, isMode, player, view } from '../core/state.js';
 import { headingTo } from '../domain/math.js';
+import { hideFromMirrors } from '../hands/first-person.js';
 import { doors, rooms } from '../world/building.js';
 import { switches } from '../world/switches.js';
 import {
@@ -77,7 +78,9 @@ export function drawFrame() {
     if (m === water && view.watchersOnShore && !home) {
       statueMaterial.emissive.setHex(0x3f8078);
     }
+    const showHands = hideFromMirrors();
     renderReflection(m);
+    showHands();
     statueMaterial.emissive.setHex(0);
     playerBody.position.copy(mp);
     playerBody.rotation.y = mr;

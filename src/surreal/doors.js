@@ -9,9 +9,11 @@ import { game, player } from '../core/state.js';
 import { DOOR_PLAN, ROOM, acrossDoor, doorCentre } from '../domain/building.js';
 import { DRAINED_ROUND } from '../domain/rounds.js';
 import { canSee, distanceTo } from '../game/situation.js';
+import { addDoorTrim, buildDoorLeaf } from '../graphics/door-leaf.js';
 import { materials } from '../render/materials.js';
 import { scene } from '../render/renderer.js';
 import { DOOR_HEIGHT, doors, rooms } from '../world/building.js';
+import { doorGlassMaterial } from '../world/doors.js';
 import { addMesh, addPlane } from '../world/primitives.js';
 
 /** Where the way out of each room can turn up: [x, z, turn]. */
@@ -29,34 +31,24 @@ const THROUGH = 0.62;
 /** Index of the door that has moved, or -1. */
 let moved = -1;
 
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const model = new THREE.Group();
-const leaf = new THREE.Group();
-function buildModel() {
-  for (const x of [-WIDTH / 2, WIDTH / 2]) {
-    addMesh(model, box(0.07, DOOR_HEIGHT, 0.08), materials.metal, x, DOOR_HEIGHT / 2, 0.03);
-  }
-  addMesh(model, box(WIDTH + 0.1, 0.08, 0.08), materials.metal, 0, DOOR_HEIGHT + 0.03, 0.03);
-  const nothing = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
-  addMesh(model, new THREE.PlaneGeometry(WIDTH, DOOR_HEIGHT), nothing, 0, DOOR_HEIGHT / 2, 0.006, false);
-  leaf.position.set(-WIDTH / 2 + 0.02, 0, 0.05);
-  addMesh(
-    leaf,
-    box(WIDTH - 0.04, DOOR_HEIGHT - 0.02, 0.05),
-    materials.teal,
-    WIDTH / 2 - 0.02,
-    DOOR_HEIGHT / 2,
-    0,
-  );
-  addMesh(leaf, box(0.4, 0.6, 0.058), materials.metal, WIDTH / 2, 1.55, 0);
-  addMesh(leaf, box(0.32, 0.52, 0.064), materials.dark, WIDTH / 2, 1.55, 0, false);
-  addMesh(leaf, box(WIDTH - 0.1, 0.26, 0.056), materials.metal, WIDTH / 2 - 0.02, 0.16, 0, false);
-  addMesh(leaf, box(0.14, 0.03, 0.14), materials.pipe, WIDTH - 0.16, 1.02, 0);
-  model.add(leaf);
-  model.visible = false;
-  scene.add(model);
-}
-buildModel();
+/** One for each room, since it has to look like the door that is gone. */
+const models = Object.keys(OTHER_PLACE)
+  .map(Number)
+  .reduce((all, index) => {
+    const model = new THREE.Group();
+    const leaf = new THREE.Group();
+    const nothing = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
+    addMesh(model, new THREE.PlaneGeometry(WIDTH, DOOR_HEIGHT), nothing, 0, DOOR_HEIGHT / 2, 0.006, false);
+    const frame = (along, y, across, w, h) =>
+      across > 0.1 && addMesh(model, new THREE.BoxGeometry(w, h, 0.07), materials.metal, along, y, 0.03);
+    addDoorTrim(frame, WIDTH, DOOR_HEIGHT);
+    leaf.position.set(-WIDTH / 2 + 0.02, 0, 0.05);
+    buildDoorLeaf(leaf, { width: WIDTH, height: DOOR_HEIGHT, style: index, glass: doorGlassMaterial });
+    model.add(leaf);
+    model.visible = false;
+    scene.add(model);
+    return { ...all, [index]: { model, leaf } };
+  }, {});
 
 /** New wall over each way out, on the side of the room. */
 const patches = DOOR_PLAN.map((plan, index) => {
@@ -99,6 +91,7 @@ export function moveDoor() {
   const isSeen = canSee(x, 1.2, z, OUT_OF_SIGHT) || canSee(oldX, 1.2, oldZ, OUT_OF_SIGHT);
   if (isSeen || distanceTo(x, z) < 1.2 || distanceTo(oldX, oldZ) < 1.2) return false;
   moved = index;
+  const { model } = models[index];
   model.position.set(x, 0, z);
   model.rotation.y = turn;
   model.visible = patches[index].visible = true;
@@ -111,13 +104,13 @@ export function moveDoor() {
 
 export function returnDoor() {
   if (moved < 0) return;
-  patches[moved].visible = model.visible = false;
+  patches[moved].visible = models[moved].model.visible = false;
   doors[moved].g.visible = true;
   moved = -1;
 }
 
 export function animateMovedDoor() {
-  if (moved >= 0) leaf.rotation.y = -doors[moved].o * 1.7;
+  if (moved >= 0) models[moved].leaf.rotation.y = -doors[moved].o * 1.7;
 }
 
 /**

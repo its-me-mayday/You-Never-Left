@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PI, random } from '../core/random.js';
+import { clamp } from '../domain/math.js';
+import { buildDoorLeaf } from '../graphics/door-leaf.js';
 import { addPaper } from '../graphics/paper.js';
 import { POSTERS } from '../graphics/posters.js';
 import { addShopSign } from '../graphics/shop-sign.js';
@@ -8,7 +10,49 @@ import { materials, phong } from '../render/materials.js';
 import { makeTexture } from '../render/textures.js';
 import { rooms } from './building.js';
 import { addCylinder, addNeonTube } from './lamps.js';
+import { mergeParts } from './merge.js';
 import { addBox, addMesh, addPlane } from './primitives.js';
+
+const BEADS = 44;
+const BEAD_STEP = 0.0475;
+
+/** Two leaves of glass and aluminium, with long handles. */
+function furnishStreetDoor(r) {
+  const door = new THREE.Group();
+  r.g.add(door);
+  const chrome = phong({ color: 0xb4bcc0, shininess: 140, specular: 0xffffff });
+  const bar = (x, y, w, h, d = 0.03, z = 6.8) =>
+    addMesh(door, new THREE.BoxGeometry(w, h, d), materials.metal, x, y, z, false);
+  for (const x of [-1.895, -1.115]) {
+    bar(x, 0.35, 0.7, 0.05);
+    bar(x, 2.2, 0.7, 0.05);
+    addMesh(door, new THREE.BoxGeometry(0.68, 0.26, 0.012), materials.dark, x, 0.17, 6.812, false);
+    for (let i = 0; i < 5; i++) bar(x, 0.08 + i * 0.045, 0.62, 0.012, 0.014, 6.803);
+    const side = x < -1.5 ? 1 : -1;
+    const handle = x + side * 0.27;
+    addMesh(door, new THREE.CylinderGeometry(0.017, 0.017, 0.72, 16), chrome, handle, 1.12, 6.735);
+    for (const y of [0.82, 1.42]) {
+      addMesh(door, new THREE.CylinderGeometry(0.011, 0.011, 0.07, 10), chrome, handle, y, 6.77).rotation.x =
+        PI / 2;
+    }
+    addSign(0, 'push', 0.2, 0.07, x - side * 0.16, 1.62, 6.825, PI, '#c8301c', '#fff6e8');
+  }
+  mergeParts(door);
+  // A weld is not a line: it is a row of drops, one above the other.
+  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 8, 6), materials.rust, BEADS);
+  const place = new THREE.Object3D();
+  for (let i = 0; i < BEADS; i++) {
+    place.position.set(-1.51 + (((i * 13) % 7) - 3) * 0.0022, 0.13 + i * BEAD_STEP, 6.776);
+    const size = 0.9 + ((i * 7) % 5) * 0.09;
+    place.scale.set(size, size, 0.55);
+    place.updateMatrix();
+    beads.setMatrixAt(i, place.matrix);
+  }
+  beads.frustumCulled = false;
+  r.g.add(beads);
+  /** Shows the drops up to a height. */
+  r.weldUpTo = (y) => (beads.count = clamp(Math.floor((y - 0.13) / BEAD_STEP) + 1, 0, BEADS));
+}
 
 /** The lobby and the booth. */
 function buildLobby() {
@@ -38,7 +82,7 @@ function buildLobby() {
   r.boothDoor = new THREE.Group();
   r.boothDoor.position.set(2.8, 0, 2.59);
   r.g.add(r.boothDoor);
-  addMesh(r.boothDoor, new THREE.BoxGeometry(0.9, 2.33, 0.05), materials.teal, 0.45, 1.17, 0);
+  buildDoorLeaf(r.boothDoor, { width: 0.92, height: 2.33, style: 5 });
   b(1.05, 0.74, 0.15, 1.6, 0.78, 2.4, materials.wood);
   b(2.1, 0.42, 0.5, 2.55, 0.46, 0.95, materials.dark);
   b(2.1, 0.46, 0.46, 2.55, 0.95, 0.5, materials.dark);
@@ -51,7 +95,7 @@ function buildLobby() {
   }
   b(-2.32, 2.24, 6.8, -0.68, 2.34, 6.9, materials.metal);
   b(-2.3, 0, 6.82, -0.7, 0.32, 6.88, materials.metal);
-  b(-2.3, 1, 6.76, -0.7, 1.05, 6.82, materials.chrome);
+  furnishStreetDoor(r);
   const no = makeTexture(256, 256, (g, w) => {
     const q = g.createLinearGradient(0, 0, 0, w);
     q.addColorStop(0, '#0a1424');
@@ -140,14 +184,17 @@ function furnishLobby() {
       tilt: -0.02,
     }),
     addPaper(0, 0.29, 0.38, -2.9, 1.67, 0.176, 0, POSTERS.aquafit, {
+      changes: 1,
       folds: 0,
       tilt: 0.03,
     }),
     addPaper(0, 0.26, 0.38, -2.58, 1.66, 0.176, 0, POSTERS.trophy, {
+      changes: 1,
       folds: 0,
       tilt: -0.03,
     }),
     addPaper(0, 0.27, 0.19, -2.92, 1.36, 0.176, 0, POSTERS.passes, {
+      changes: 1,
       folds: 0,
       tilt: -0.05,
     }),

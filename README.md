@@ -11,7 +11,10 @@ to you, and get out.
 - The evidence is hidden, every night somewhere else: in lockers, under grates and towels, in chests and
   first aid boxes. Nothing on the screen says where, and nothing points at the light switches.
 - The more anxious you are, the worse the building gets: switches and doors move behind your back, rooms
-  lean over, your hands do things on their own. A flask of camomile tea (`1`) and your tape (`2`) help.
+  lean over, your hands do things on their own. A flask of camomile tea (`1`) calms you,
+  and so does breathing slowly (hold `3`, then let go).
+  While your Walkman plays (`2`), nothing moves and nobody comes closer: the song is written on the spot,
+  and is never the same.
 - You cannot lose. If you leave a room without its evidence, the door leads back into the same room.
 - The game records how you walk, where you stop and when you turn around, and uses it.
 - Almost everything can be touched, and most things react: seventeen objects do something they should not,

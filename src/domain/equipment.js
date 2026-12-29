@@ -2,8 +2,12 @@
 
 export const SIPS = 3;
 export const SIP_RELIEF = 0.38;
-/** The tape plays for a while, then the batteries have to rest. */
-export const TAPE_SECONDS = 14;
+/**
+ * While the tape plays nothing in the building moves. Then the batteries have to rest.
+ */
+export const TAPE_SECONDS = 24;
+/** Before the end, the song starts to sink. */
+export const LOW_BATTERY_SECONDS = 2.4;
 export const TAPE_RELIEF = 0.32;
 const RECHARGE_SECONDS = 75;
 
@@ -31,6 +35,10 @@ export class Equipment {
     if (this.isPlaying || this.battery < 1) return false;
     this.isPlaying = true;
     return true;
+  }
+
+  get secondsLeft() {
+    return this.battery * TAPE_SECONDS;
   }
 
   stop() {

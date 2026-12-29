@@ -8,6 +8,7 @@ import { animateWorld } from './render/animate.js';
 import { drawFrame } from './render/draw.js';
 import { reduceDetail } from './render/renderer.js';
 import { snapVertices } from './render/vertex-jitter.js';
+import { updateBreathBubble } from './ui/breath-bubble.js';
 import { updateHud } from './ui/hud.js';
 import { listenToInput } from './ui/input.js';
 import { goToTitle } from './ui/title.js';
@@ -21,6 +22,7 @@ const SLOW_FRAMES = 55;
 
 export function tick(dt) {
   updateHud();
+  updateBreathBubble(dt);
   if (isMode('doc')) game.readDelay -= dt;
   if (isMode('play', 'held', 'call', 'seat')) simulate(dt);
   if (!isMode('menu')) animateWorld(dt);

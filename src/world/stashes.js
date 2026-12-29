@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PI } from '../core/random.js';
 import { HIDING_PLACES } from '../domain/hiding-places.js';
-import { lerp } from '../domain/math.js';
+import { Weighted } from '../domain/math.js';
 import { roundedBox } from '../graphics/print.js';
 import { materials, phong } from '../render/materials.js';
 import { rooms } from './building.js';
@@ -32,19 +32,18 @@ function lockerStash({ index }) {
 /** The others move from 0 to 1 with `pose`. */
 function movingStash(pose, speed) {
   let to = 0;
-  let k = 0;
+  const weighted = new Weighted();
   return {
     open: () => (to = 1),
     reset() {
-      to = k = 0;
-      pose(0);
+      to = 0;
+      pose(weighted.jumpTo(0));
     },
-    isOpen: () => k > 0.7,
+    isOpen: () => weighted.value > 0.7,
     isTouched: () => to === 1,
     animate(dt) {
-      if (Math.abs(to - k) < 0.001) return;
-      k = lerp(k, to, Math.min(1, dt * speed));
-      pose(k);
+      if (Math.abs(to - weighted.value) < 0.0005) return;
+      pose(weighted.follow(to, 1.7 / speed, dt));
     },
   };
 }

@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { PI } from '../core/random.js';
+import { addDoorTrim, buildDoorLeaf, wiredGlassTexture } from '../graphics/door-leaf.js';
 import { materials } from '../render/materials.js';
 import { scene } from '../render/renderer.js';
 import { DOOR_HEIGHT, doors } from './building.js';
+import { mergeParts } from './merge.js';
 import { addMesh, addPlane } from './primitives.js';
 
 /** Doors. */
 export const doorGlassMaterial = new THREE.MeshBasicMaterial({
   color: 0x3a4a46,
+  map: wiredGlassTexture,
 });
 doors.forEach((d, i) => {
   const w = d.b - d.a;
@@ -23,6 +26,15 @@ doors.forEach((d, i) => {
   J(d.a - 0.02, DOOR_HEIGHT / 2, 0.07, DOOR_HEIGHT);
   J(d.b + 0.02, DOOR_HEIGHT / 2, 0.07, DOOR_HEIGHT);
   J(m, DOOR_HEIGHT + 0.03, w + 0.1, 0.08);
+  addDoorTrim(
+    (along, y, across, lu, ly, lv) => {
+      if (d.axis === 'x')
+        addMesh(d.g, new THREE.BoxGeometry(lv, ly, lu), materials.metal, d.c + across, y, m + along);
+      else addMesh(d.g, new THREE.BoxGeometry(lu, ly, lv), materials.metal, m + along, y, d.c + across);
+    },
+    w,
+    DOOR_HEIGHT,
+  );
   addPlane(
     d.g,
     d.axis === 'x' ? 0.3 : w,
@@ -43,20 +55,7 @@ doors.forEach((d, i) => {
   d.h.rotation.y = d.axis === 'x' ? -PI / 2 : 0;
   d.base = d.h.rotation.y;
   d.g.add(d.h);
-  addMesh(
-    d.h,
-    new THREE.BoxGeometry(w - 0.04, DOOR_HEIGHT - 0.02, 0.05),
-    materials.teal,
-    w / 2 - 0.02,
-    DOOR_HEIGHT / 2,
-    0,
-  );
-  addMesh(d.h, new THREE.BoxGeometry(0.4, 0.6, 0.058), materials.metal, w / 2, 1.55, 0);
-  addMesh(d.h, new THREE.BoxGeometry(0.32, 0.52, 0.064), doorGlassMaterial, w / 2, 1.55, 0, false);
-  for (const y of [1.42, 1.68]) {
-    addMesh(d.h, new THREE.BoxGeometry(0.32, 0.012, 0.07), materials.metal, w / 2, y, 0, false);
-  }
-  addMesh(d.h, new THREE.BoxGeometry(w - 0.1, 0.26, 0.056), materials.metal, w / 2 - 0.02, 0.16, 0, false);
-  addMesh(d.h, new THREE.BoxGeometry(0.14, 0.03, 0.14), materials.pipe, w - 0.16, 1.02, 0);
+  mergeParts(d.g);
+  buildDoorLeaf(d.h, { width: w, height: DOOR_HEIGHT, style: i, glass: doorGlassMaterial });
   d.sgn = [1, -1, -1, 1, -1][i] * -1;
 });

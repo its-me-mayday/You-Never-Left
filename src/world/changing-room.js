@@ -6,12 +6,15 @@ import { addSign } from '../graphics/signs.js';
 import { materials, phong } from '../render/materials.js';
 import { rooms } from './building.js';
 import { addCylinder, addNeonTube } from './lamps.js';
+import { mergeParts } from './merge.js';
 import { addBox, addMesh } from './primitives.js';
 
 /** The changing room. */
 export const lockers = [];
 function buildLockers() {
   const r = rooms[1];
+  const still = { g: new THREE.Group(), obstacles: r.obstacles };
+  r.g.add(still.g);
   const lk = (x, z, face) => {
     const d = new THREE.Group();
     d.position.set(x - 0.2, 0, z + face * 0.25);
@@ -25,6 +28,7 @@ function buildLockers() {
     if (lockers.length % 3 === 1) {
       m.material = materials.orange;
     }
+    mergeParts(d);
     d.face = face;
     lockers.push(d);
   };
@@ -33,14 +37,14 @@ function buildLockers() {
       color: 0x23403e,
       side: THREE.BackSide,
     });
-    const b = addBox(r, x0, 0.1, z - 0.25, x0 + n * 0.42, 1.86, z + 0.24, materials.dark);
+    const b = addBox(still, x0, 0.1, z - 0.25, x0 + n * 0.42, 1.86, z + 0.24, materials.dark);
     b.material = c;
-    addBox(r, x0, 0, z - 0.24, x0 + n * 0.42, 0.1, z + 0.24, materials.dark);
-    addBox(r, x0 - 0.02, 1.85, z - 0.26, x0 + n * 0.42 + 0.02, 1.9, z + 0.26, materials.metal);
+    addBox(still, x0, 0, z - 0.24, x0 + n * 0.42, 0.1, z + 0.24, materials.dark);
+    addBox(still, x0 - 0.02, 1.85, z - 0.26, x0 + n * 0.42 + 0.02, 1.9, z + 0.26, materials.metal);
     r.obstacles.push([x0, z - 0.27, x0 + n * 0.42, z + 0.27]);
     for (let i = 0; i <= n; i++) {
       addBox(
-        r,
+        still,
         x0 + i * 0.42 - 0.01,
         0.1,
         z - 0.24,
@@ -55,12 +59,13 @@ function buildLockers() {
     }
     const coat = new THREE.BoxGeometry(0.26, 0.95, 0.1);
     for (let i = 0; i < n; i++) {
-      addMesh(r.g, coat, materials.cloth, x0 + i * 0.42 + 0.21, 1.2, z, false);
+      addMesh(still.g, coat, materials.cloth, x0 + i * 0.42 + 0.21, 1.2, z, false);
     }
   };
   body(-10, 0.4, 13, 1);
   body(-10.4, 2.2, 11, -1);
   body(-10.4, 2.7, 11, 1);
+  mergeParts(still.g);
   addBox(r, -10, 0.42, 5.2, -7, 0.48, 5.6, materials.wood, true);
   for (const x of [-9.8, -7.3]) {
     addBox(r, x, 0, 5.25, x + 0.08, 0.42, 5.55, materials.metal);
@@ -97,6 +102,7 @@ function furnishChangingRoom() {
   });
   addSign(1, 'showers', 0.8, 0.22, -12, 2.42, 0.128, 0);
   addPaper(1, 0.5, 0.5, -13.865, 2.25, 2, PI / 2, POSTERS.belongings, {
+    changes: 1,
     folds: 0,
     tilt: 0,
     curl: 0.01,

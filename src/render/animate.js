@@ -9,6 +9,7 @@ import { animateDisturbances } from '../disturbances/director.js';
 import { lerp } from '../domain/math.js';
 import { animateWelding } from '../game/welding.js';
 import { animateHands } from '../hands/first-person.js';
+import { moveToGlass } from '../interactions/knock.js';
 import { animateSparks } from '../interactions/props.js';
 import { animatePull, moveToSwitch } from '../interactions/pull-switch.js';
 import { animatePhone, walkToPhone } from '../phone/phone-call.js';
@@ -29,6 +30,7 @@ export function animateWorld(dt) {
   walkToPhone();
   moveBuyer(dt);
   moveToSwitch(dt);
+  moveToGlass(dt);
   animateWelding(dt);
   view.clock += dt;
   causticUniforms.t.value = view.clock;
@@ -39,7 +41,7 @@ export function animateWorld(dt) {
   animateTilt(dt);
   animateMovedDoor();
   animateCopies();
-  placeCamera();
+  placeCamera(dt);
   // The hands are placed in front of the camera, so they come after it.
   animatePhone(dt);
   animateVending(dt);

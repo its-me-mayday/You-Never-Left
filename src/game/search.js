@@ -77,7 +77,7 @@ export function openStash(index) {
   const isHere = EVIDENCE.some((_, i) => evidenceBook.isLyingAround(i, game.round) && placeOf(i) === index);
   if (isHere) return;
   worry(SHOCK.empty);
-  if (game.anxiety > SURREAL_LEVEL && random() < STARTLE_CHANCE && !isReacting()) {
+  if (!game.isSheltered && game.anxiety > SURREAL_LEVEL && random() < STARTLE_CHANCE && !isReacting()) {
     startleFrom(place);
     sting(0.4);
     worry(SHOCK.touched);

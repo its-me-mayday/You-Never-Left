@@ -3,6 +3,7 @@ import { $ } from '../core/dom.js';
 import { settings } from '../core/settings.js';
 import { input, isMode, player } from '../core/state.js';
 import { clamp, hypot } from '../domain/math.js';
+import { holdBreath } from '../game/breath.js';
 import { ITEMS, useItem } from '../game/calm.js';
 import { closeDocument } from '../game/evidence-search.js';
 import { keys } from '../game/movement.js';
@@ -13,6 +14,7 @@ import { canvas, isPointerLocked, lockPointer, toggleFullscreen } from './pointe
 
 const ACT_KEYS = ['KeyE', 'Space', 'Enter'];
 const DIGITS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
+const BREATH_KEYS = ['Digit3', 'KeyR'];
 const MAX_PITCH = 1.35;
 const MOUSE_SPEED = 0.0022;
 const FINGER_SPEED = 0.0052;
@@ -43,6 +45,7 @@ function onKeyDown(event) {
     return;
   }
   if (repeat) return;
+  if (BREATH_KEYS.includes(code)) holdBreath(true);
   if (DIGITS.includes(code)) useItem(ITEMS[DIGITS.indexOf(code)]);
   if (code === 'KeyF') toggleFullscreen();
   if (code === 'KeyP') {
@@ -129,8 +132,14 @@ function onMouseMove({ movementX, movementY }) {
 
 export function listenToInput() {
   addEventListener('keydown', onKeyDown);
-  addEventListener('keyup', ({ code }) => (keys[code] = false));
-  addEventListener('blur', () => Object.keys(keys).forEach((code) => (keys[code] = false)));
+  addEventListener('keyup', ({ code }) => {
+    keys[code] = false;
+    if (BREATH_KEYS.includes(code)) holdBreath(false);
+  });
+  addEventListener('blur', () => {
+    Object.keys(keys).forEach((code) => (keys[code] = false));
+    holdBreath(false);
+  });
   addEventListener('mousedown', () => isPointerLocked() && isMode('doc', 'call') && confirm());
   addEventListener('mousemove', onMouseMove);
   canvas.addEventListener('pointerdown', onPointerDown);
