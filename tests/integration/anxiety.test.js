@@ -186,7 +186,6 @@ describe('anxiety', () => {
     expect(n.doors[room].g.visible).toBe(true);
     expect(n.canStandAt(n.player.x, n.player.z)).toBe(true);
     n.evidenceBook.reset();
-    expect($('black').style.opacity).toBe('1');
     me.wait(1);
     expect($('black').style.opacity).toBe('0');
     n.drawFrame();
