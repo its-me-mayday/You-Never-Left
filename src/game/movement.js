@@ -1,7 +1,7 @@
 /** Walking: collisions, steps, doors, and the recording that the double will replay. */
 import { slam, step } from '../audio/sounds.js';
 import { random } from '../core/random.js';
-import { after, game, input, player } from '../core/state.js';
+import { after, game, input, isMode, player } from '../core/state.js';
 import { DOOR_PLAN, ROOM, acrossDoor, floorHeight, isWalkable, roomAt, slide } from '../domain/building.js';
 import { hypot, lerp } from '../domain/math.js';
 import { followVelocity, walkVelocity } from '../domain/movement.js';
@@ -99,8 +99,9 @@ function crossMovedDoor({ room, x, z, yaw }) {
   game.trail = [];
   fadeToBlack(1);
   slam(0.7);
-  after(0.12, () => fadeToBlack(0, 500));
   enterRoom(room);
+  // Only now: a new room drops whatever was still to happen. One that starts over fades in by itself.
+  if (isMode('play')) after(0.12, () => fadeToBlack(0, 500));
 }
 
 /** Once a room has begun there is no way back until the round is over. */

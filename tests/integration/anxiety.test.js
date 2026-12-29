@@ -186,7 +186,9 @@ describe('anxiety', () => {
     expect(n.doors[room].g.visible).toBe(true);
     expect(n.canStandAt(n.player.x, n.player.z)).toBe(true);
     n.evidenceBook.reset();
+    expect($('black').style.opacity).toBe('1');
     me.wait(1);
+    expect($('black').style.opacity).toBe('0');
     n.drawFrame();
   });
 
@@ -201,6 +203,7 @@ describe('anxiety', () => {
     me.enter(2);
     me.wait(2);
     me.isCalm = false;
+    expect($('black').style.opacity).toBe('0');
     expect(n.game).toMatchObject({ mode: 'play', roomRepeats: 1, lightsDone: 0 });
     expect(n.player.room).toBe(1);
     expect(n.movedDoorPlace()).toBeNull();
