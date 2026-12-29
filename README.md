@@ -1,30 +1,60 @@
+<div align="center">
+
+<img src="docs/title.jpg" alt="Title screen: You Never Left, over a dark indoor pool" width="860">
+
 # You Never Left
 
-A first-person psychological horror game for the browser, in English and Italian.
+A first-person psychological horror game that runs in the browser.
 
-**[Play it here](https://its-me-mayday.github.io/You-Never-Left/)**
+**[▶ Play](https://its-me-mayday.github.io/You-Never-Left/)**
 
-December 28, 1997. The Nettuno public pool closes tonight, and you are the caretaker. Someone welds the
-door shut while you are still inside. Find eight pieces of evidence over five rounds, learn what happened
-to you, and get out.
+[![check](https://github.com/its-me-mayday/You-Never-Left/actions/workflows/check.yml/badge.svg)](https://github.com/its-me-mayday/You-Never-Left/actions/workflows/check.yml)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-d7e85a.svg)](LICENSE)
+![build step: none](https://img.shields.io/badge/build_step-none-3f8f88.svg)
+![languages: IT, EN](https://img.shields.io/badge/languages-IT_|_EN-c8301c.svg)
 
-- The evidence is hidden, every night somewhere else: in lockers, under grates and towels, in chests and
-  first aid boxes. Nothing on the screen says where, and nothing points at the light switches.
-- The more anxious you are, the worse the building gets: switches and doors move behind your back, rooms
-  lean over, your hands do things on their own. A flask of camomile tea (`1`) calms you,
-  and so does breathing slowly (hold `3`, then let go).
-  While your Walkman plays (`2`), nothing moves and nobody comes closer: the song is written on the spot,
-  and is never the same.
-- You cannot lose. If you leave a room without its evidence, the door leads back into the same room.
-- The game records how you walk, where you stop and when you turn around, and uses it.
-- Almost everything can be touched, and most things react: seventeen objects do something they should not,
-  and the light switches do not always want to be pulled.
-- There are two endings, twelve things that can come out of the vending machine, and twenty more that can
-  happen while you are busy.
+</div>
 
-Computer: WASD or arrows, mouse, `E` to act, `Shift` to go faster, `P` to pause, `F` for full screen.
-Phone: left thumb to walk, right thumb to look. Headphones recommended. Disturbing themes, flashing lights
-(they can be turned off in the options).
+December 28, 1997. The Nettuno public pool closes tonight, and you are the caretaker. Someone welds the door
+shut while you are still inside. Find eight pieces of evidence over five rounds, learn what happened to you,
+and get out.
+
+Every wall, face, poster, sound and song is made by code while you play: there are no images, no models and
+no recordings.
+
+| | | |
+| :---: | :---: | :---: |
+| ![The pool, with its lanes and flags](docs/pool.jpg) | ![The pump room, with three green filters](docs/pumps.jpg) | ![The third round: the pool without water](docs/drained.jpg) |
+| The pool | The pump room | Round three: where did the water go? |
+| ![A wall covered in light switches](docs/switches.jpg) | ![A bubble that says breathe in, in the dark](docs/breath.jpg) | ![A man in uniform knocks on the glass from inside](docs/knock.jpg) |
+| Too much anxiety | Breathing | You knock, and he knocks back |
+
+## How it plays
+
+- **Nothing tells you where to look.** The evidence is in lockers, under grates and towels, in chests and
+  first aid boxes, and every night it is somewhere else.
+- **Anxiety changes the building.** Switches and doors move behind your back, rooms lean over, and your hands
+  do things on their own.
+- **You can calm down.** Camomile tea works at once. Breathing is free, but you have to stand still. While
+  the Walkman plays, nothing moves.
+- **You cannot lose.** Leave a room without its evidence, and the door leads back into the same room.
+- **The game watches you.** It records how you walk, where you stop and when you turn around, and uses it.
+
+There are two endings, seventeen objects that react, twelve things that can come out of the vending machine
+and twenty that can happen while you are busy.
+
+| | Computer | Phone |
+| --- | --- | --- |
+| Walk, look | `WASD` or arrows, mouse | left thumb, right thumb |
+| Act | `E` | the button on the screen |
+| Tea, Walkman, breathe | `1`, `2`, hold `3` | the buttons at the bottom right |
+| Faster, pause, full screen | `Shift`, `P`, `F` | push the stick all the way, **Pause** |
+
+> Headphones recommended. Disturbing themes and flashing lights, which can be turned off in the options.
+
+<div align="center">
+<img src="docs/headphones.gif" alt="Two hands put on a pair of headphones with orange pads, then press play on a Walkman" width="512">
+</div>
 
 ## Run it
 
@@ -37,60 +67,198 @@ npm run check      # lint, types, unit and integration tests with coverage
 npm run e2e        # the real game in a real browser
 ```
 
-## How it is made
+Add `?debug` to the address to drive the game from the console, as `neverLeft`:
 
-```
-src/
-  domain/         the rules: no browser, no 3D, no text. Everything here is plain functions and classes
-  i18n/           translator and one catalogue for each language
-  core/           state shared by several modules, settings, storage
-  game/           rounds, rooms, actions, endings: applies the rules to the scene
-  vending/        the vending machine and its outcomes
-  disturbances/   unscripted events, by room
-  hands/          the player's own hands, and what they hold
-  surreal/        what only happens to anxious people: moving switches, moving doors
-  interactions/   what objects and light switches do when they are touched
-  phone/ actors/  the receiver, the figures and their poses
-  world/          rooms and furniture
-  graphics/       signs and posters, painted on canvases
-  render/ audio/  lights, reflections, picture effects, synthesised sound
-  ui/             HUD, dialogue, menus, input
+```js
+neverLeft.beginRound(3);          // the pool without water
+neverLeft.game.anxiety = 1;       // good luck
+neverLeft.SURREAL.moveDoor();     // only works if you are not looking
 ```
 
-Dependencies go one way. The linter rejects cycles between modules, and anything in `domain/` that reaches
-outside it.
+## Architecture
+
+The game is a **core of rules** that knows nothing about browsers, 3D or text, with everything else around
+it. The rules decide; the rest shows, plays and asks.
+
+```mermaid
+flowchart TB
+  subgraph shell["What the player sees and touches"]
+    direction LR
+    ui["<b>ui</b><br/>HUD, menus, input"]
+    render["<b>render</b><br/>lights, mirrors, tape effects"]
+    audio["<b>audio</b><br/>synthesiser"]
+    ui ~~~ render ~~~ audio
+  end
+  subgraph play["What happens"]
+    direction LR
+    game["<b>game</b><br/>rounds, rooms, actions, endings"]
+    interactions["<b>interactions</b><br/>objects, switches, knocking"]
+    surreal["<b>surreal</b><br/>moving doors and switches"]
+    disturbances["<b>disturbances</b><br/>unscripted events"]
+    vending["<b>vending</b><br/>machine and outcomes"]
+    game ~~~ interactions ~~~ surreal ~~~ disturbances ~~~ vending
+  end
+  subgraph stage["What there is"]
+    direction LR
+    world["<b>world</b><br/>rooms, doors, machines"]
+    actors["<b>actors</b><br/>bodies, faces, double"]
+    hands["<b>hands</b><br/>first-person hands"]
+    graphics["<b>graphics</b><br/>signs, posters, paint"]
+    phone["<b>phone</b><br/>calls"]
+    world ~~~ actors ~~~ hands ~~~ graphics ~~~ phone
+  end
+  subgraph core["Rules: no browser, no 3D, no text"]
+    domain["<b>domain</b><br/>26 modules, 100% covered"]
+  end
+  i18n["<b>i18n</b><br/>Italian, English"]
+  shell --> play --> stage --> core
+  play --> core
+  shell --> core
+  shell --> i18n
+  stage --> i18n
+```
+
+Arrows show the main direction. Two rules are enforced by the linter, and break the build:
+
+1. `domain/` imports only itself and the message format. No `document`, no `three`, no sentences.
+2. No module can depend on itself through others. There are no import cycles anywhere.
+
+### One frame
+
+The simulation and the picture are separate. Tests run the first without the second, thousands of times faster
+than real time.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as simulate(dt)
+  participant D as domain
+  participant W as animateWorld(dt)
+  participant R as drawFrame()
+  B->>S: tick, with dt limited to 50 ms
+  S->>D: walk, fear, anxiety, objective
+  D-->>S: numbers and message keys
+  S->>S: timers, scene of the room, action button
+  S->>W: the new state
+  W->>W: bodies, doors, lights, camera, then the hands
+  W->>R: a scene ready to be seen
+  R->>R: mirror or water, room, ghosting, bloom, videotape
+  R-->>B: one frame
+```
+
+### Who is in control
+
+Every screen and every cutscene is a mode. Only the changes in this table are allowed: in the tests, any other
+one is an error.
+
+```mermaid
+stateDiagram-v2
+  [*] --> home
+  home --> play: resume
+  home --> call: new game
+  home --> menu: options
+  play --> held: a cutscene begins
+  held --> play: control comes back
+  held --> call
+  held --> seat
+  play --> call: the phone
+  call --> play
+  play --> doc: evidence found
+  doc --> play
+  play --> seat: stay in the booth
+  seat --> call
+  play --> menu: pause
+  seat --> menu
+  menu --> play
+  menu --> seat
+  menu --> home: quit
+  play --> end
+  end --> home
+  end --> call: again
+```
+
+### Anxiety
+
+```mermaid
+flowchart LR
+  dark["Darkness"] --> A
+  watch["Seeing someone"] --> A
+  shock["Shocks, empty hiding places"] --> A
+  A(["Anxiety, 0 to 1"])
+  A -- "above 0.22" --> D["More disturbances,<br/>closer together"]
+  A -- "above 0.40" --> S["Doors and switches move,<br/>rooms lean"]
+  D --> shock
+  tea["Camomile tea"] -- "lowers it at once, 3 sips a round" --> A
+  breath["Breathing"] -- "lowers it slowly, standing still" --> A
+  tape["Walkman"] -- "lowers it, and stops everything for 24 s" --> A
+```
+
+A door that has moved still works. The wall closes over the old one, the new one takes its state, and walking
+through it leads where the first one led. A test plays a whole night starting every round at full anxiety, to
+make sure that it can always be finished.
 
 ### Patterns, and what they are for
 
-| Pattern       | Where                                           | Why                                                            |
-| ------------- | ----------------------------------------------- | -------------------------------------------------------------- |
-| State machine | `domain/mode-machine.js`                        | A screen can only change into the ones that make sense         |
-| Strategy      | `game/round-scenes.js`, `game/actions.js`       | One script per room and round; one rule per possible action    |
-| Command       | `vending/outcomes.js` with `domain/sequence.js` | Each outcome is a list of steps that can be played or dropped  |
-| Shuffle bag   | `domain/shuffle-bag.js`                         | Nothing repeats until everything has happened                  |
-| Memento       | `domain/replay.js`                              | A walk is recorded, saved and replayed by the double           |
-| Repository    | `domain/storage.js`, `game/progress.js`         | Saving works, or falls back to memory, without anyone noticing |
-| Observer      | `Translator.onChange`                           | Signs, posters and menus follow the language while playing     |
+| Pattern | Where | Why |
+| --- | --- | --- |
+| State machine | [`domain/mode-machine.js`](src/domain/mode-machine.js) | A screen can only change into the ones that make sense |
+| Strategy | [`game/round-scenes.js`](src/game/round-scenes.js), [`game/actions.js`](src/game/actions.js) | One script per room and round; one rule per possible action |
+| Command | [`vending/outcomes.js`](src/vending/outcomes.js), [`domain/sequence.js`](src/domain/sequence.js) | An outcome is a list of steps that can be played or dropped |
+| Memento | [`domain/replay.js`](src/domain/replay.js) | A walk is recorded, saved, and walked again by the double |
+| Shuffle bag | [`domain/shuffle-bag.js`](src/domain/shuffle-bag.js) | Nothing repeats until everything has happened |
+| Scheduler | [`domain/scheduler.js`](src/domain/scheduler.js) | Timers follow the time of the game, so pausing just works |
+| Repository | [`game/progress.js`](src/game/progress.js), [`domain/storage.js`](src/domain/storage.js) | Saving works, or falls back to memory without anyone noticing |
+| Observer | [`i18n/translator.js`](src/i18n/translator.js) | Signs and posters are repainted when the language changes |
 
-### Languages
+### Made by code
+
+- **Bodies** are distance fields turned into meshes when the game loads, with one skeleton for everyone who walks.
+- **Signs and posters** are painted on canvases, with dirt and folds, in the current language and round.
+- **Sound** is oscillators and filtered noise. The tape gets a new song each time: chords, a rhythm and a melody
+  that come from [`domain/tape-music.js`](src/domain/tape-music.js).
+- **The picture** goes through a mirror pass, ghosting, bloom and the faults of a 1997 videotape.
+- **Still parts** of the same material are joined and drawn in one call.
+
+### Where things are
+
+```
+src/
+  domain/         the rules: plain functions and classes
+  i18n/           translator, and one catalogue for each language
+  core/           shared state, settings, storage
+  game/           rounds, rooms, searching, anxiety, endings
+  interactions/   what objects, switches and glass do when they are touched
+  surreal/        what only happens to anxious people
+  disturbances/   unscripted events, by room
+  vending/        the vending machine and its outcomes
+  phone/          the receiver and the calls
+  hands/          the player's own hands, and what they hold
+  actors/         bodies, faces, poses, the double
+  world/          rooms, doors, machines, hiding places
+  graphics/       signs, posters, doors and machines, painted on canvases
+  render/ audio/  lights, reflections, effects, synthesised sound
+  ui/             HUD, dialogue, menus, input
+```
+
+## Languages
 
 Rules return messages such as `{ key: 'phone.turned', params: { count: 2 } }`, never sentences. To add a
-language, copy `src/i18n/locales/en.js`, translate it and add it to `src/i18n/index.js`: the tests check that
-no text, plural or parameter is missing. The language comes from `?lang=`, from the last choice, or from the
-browser.
+language, copy `src/i18n/locales/en.js`, translate it and add it to `src/i18n/index.js`. The tests check that no
+text, plural or parameter is missing. The language comes from `?lang=`, from the last choice, or from the browser.
 
-### Tests
+## Tests
 
-- **Unit**: every rule and every text, with 100% coverage required.
-- **Integration**: the whole game in Node, on the real page with a stand-in for WebGL and Web Audio. A
-  scripted player walks all five rounds, finds the evidence, answers the phone and reaches both endings.
-- **End to end**: Chromium draws every room in every round, every drink, disturbance and reaction, and fails on
-  any console error, such as a shader that does not compile.
+| | What | How |
+| --- | --- | --- |
+| **Unit** | Every rule and every text | 100% coverage required for `domain/` and `i18n/` |
+| **Integration** | The whole game in Node, on the real page | A scripted player walks, searches, answers the phone and reaches both endings |
+| **End to end** | Chromium draws every room, round, drink and reaction | Any console error fails the test, such as a shader that does not compile |
 
-Add `?debug` to the address to reach the game from the console, as `neverLeft`.
+All of them run on every push. Overall coverage has to stay above 98% of statements and 95% of branches.
 
-## Credits
+## Project
 
-[Three.js](https://threejs.org) r128 (MIT). Fonts: Six Caps, Reenie Beanie, Cutive Mono, VT323, IM Fell Double
-Pica SC, Barlow Condensed and Shrikhand (SIL Open Font License). There are no recorded sounds and no images:
-everything else is made by the code.
+- [Changelog](CHANGELOG.md): what changed, version by version
+- [Authors](AUTHORS.md): who made this, and the work of others it stands on
+- [Licence](LICENSE): MIT for the game. [Three.js](vendor/LICENSE-three.txt) is MIT, the
+  [fonts](assets/fonts/OFL.txt) are under the SIL Open Font License

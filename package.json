@@ -1,7 +1,11 @@
 {
   "name": "you-never-left",
-  "version": "2.0.0",
+  "version": "2.3.0",
   "description": "A first-person psychological horror game in the browser, in English and Italian",
+  "author": "Luca Maggio",
+  "license": "MIT",
+  "homepage": "https://its-me-mayday.github.io/You-Never-Left/",
+  "repository": "github:its-me-mayday/You-Never-Left",
   "private": true,
   "type": "module",
   "scripts": {
