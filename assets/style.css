@@ -156,34 +156,140 @@ button.go {
   position: fixed;
   right: 14px;
   bottom: 14px;
-  display: grid;
+  display: flex;
   gap: 8px;
-  justify-items: end;
+  --tile: 66px;
 }
-#kit button {
-  font-size: 20px;
-  min-height: 44px;
-  padding: 6px 12px;
-  background: #03090b99;
-}
-.mouse #kit button {
-  border: 0;
-  background: none;
+#kit .item {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  align-items: center;
+  gap: 2px;
+  width: var(--tile);
   min-height: 0;
-  padding: 0;
-  text-shadow: 2px 2px 0 #000;
+  height: calc(var(--tile) * 1.18);
+  padding: 7px 5px 6px;
+  border: 1px solid #e6efe640;
+  background: linear-gradient(#0a1a1ccc, #03090bdd);
+  color: var(--ink);
+  font-size: calc(var(--tile) * 0.235);
+  line-height: 1;
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
+  transition:
+    opacity 0.3s,
+    background 0.3s,
+    border-color 0.3s;
+}
+#kit svg {
+  width: calc(var(--tile) * 0.5);
+  height: calc(var(--tile) * 0.5);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  overflow: visible;
+}
+#kit svg .fill {
+  stroke: none;
+  fill: var(--tint);
+  opacity: 0.55;
+}
+#thermos {
+  --tint: #d8472e;
+}
+#walkman {
+  --tint: #f08a2c;
+}
+#breathe {
+  --tint: #5fd0c4;
+  touch-action: none;
+}
+#kit b {
+  font-weight: 400;
+  white-space: nowrap;
+}
+#kit kbd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: inherit;
+  padding: 2px 6px;
+  color: #10140a;
+  background: var(--acid);
+}
+body:not(.mouse) #kit kbd {
+  display: none;
+}
+.mouse #kit .item {
   pointer-events: none;
 }
-.mouse #thermos::before {
-  content: '1';
+.gauge {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  height: 6px;
 }
-.mouse #walkman::before {
-  content: '2';
+.gauge u {
+  flex: 1;
+  background: #e6efe626;
+  text-decoration: none;
 }
-.mouse #kit button::before {
-  border: 1px solid #e6efe699;
-  padding: 0 8px;
-  margin-right: 10px;
+.gauge u.on {
+  background: var(--tint);
+}
+.gauge.level {
+  background: #e6efe626;
+}
+.gauge.level::before {
+  content: '';
+  width: calc(var(--level, 0) * 100%);
+  background: var(--tint);
+}
+#kit .item.spent {
+  opacity: 0.5;
+}
+#kit .item.busy {
+  border-color: var(--tint);
+  background: linear-gradient(#0a1a1ccc, color-mix(in srgb, var(--tint) 42%, #03090b));
+}
+/* Anxious enough to need it. */
+#kit.needed .item:not(.spent, .busy) {
+  animation: call-out 1.5s ease-in-out infinite;
+}
+@keyframes call-out {
+  50% {
+    border-color: var(--acid);
+    background: linear-gradient(#17302ccc, #1c260add);
+  }
+}
+#kit .notes {
+  opacity: 0;
+}
+.busy .notes {
+  opacity: 1;
+  animation: play 0.62s steps(3) infinite alternate;
+  transform-origin: 24px 36px;
+}
+@keyframes play {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1.15);
+  }
+}
+#kit .steam {
+  opacity: 0.75;
+  animation: steam 2.6s ease-in-out infinite;
+}
+@keyframes steam {
+  50% {
+    transform: translateY(-2px);
+    opacity: 0.25;
+  }
 }
 #act {
   position: fixed;
@@ -366,10 +472,72 @@ body.white #say {
   color: var(--acid);
   margin-top: 5px;
 }
+#slots {
+  display: flex;
+  gap: 4px;
+  margin: 5px 0 6px;
+}
+#slots svg {
+  width: 1.12em;
+  height: 1.12em;
+  padding: 2px;
+  fill: none;
+  stroke: #e6efe600;
+  stroke-width: 1.8;
+  border: 1px solid #e6efe64d;
+  background: #03090b66;
+}
+#slots svg.found {
+  stroke: #10140a;
+  background: var(--acid);
+  border-color: var(--acid);
+  animation: found 0.7s ease-out;
+}
+@keyframes found {
+  0% {
+    transform: scale(2.4) rotate(-14deg);
+    background: #fff;
+  }
+}
 #sig {
-  display: block;
-  color: #ff6a52;
-  min-height: 1.1em;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  color: var(--mood, #9fe0c0);
+  transition: color 0.8s;
+}
+#sig em {
+  font-style: normal;
+}
+#sig svg {
+  width: 0.95em;
+  height: 0.95em;
+  fill: currentcolor;
+  animation: beat var(--pulse, 1.2s) ease-out infinite;
+}
+@keyframes beat {
+  0% {
+    transform: scale(1.28);
+  }
+  35% {
+    transform: scale(1);
+  }
+}
+#sig .bars {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+}
+#sig .bars i {
+  width: 0.62em;
+  height: 0.62em;
+  background: #e6efe630;
+  box-shadow: 1px 1px 0 #000;
+  transition: background 0.5s;
+}
+#sig .bars i.on {
+  background: currentcolor;
 }
 #osd {
   position: fixed;
@@ -454,7 +622,7 @@ body.white #say {
     font-size: 20px;
   }
   #act {
-    bottom: max(62px, 11%);
+    bottom: 118px;
   }
   #doc > div {
     font-size: 21px;
@@ -708,9 +876,8 @@ input[type='checkbox'] {
   #kit {
     right: 42px;
     bottom: 36px;
-  }
-  #kit button {
-    font-size: 28px;
+    gap: 12px;
+    --tile: 98px;
   }
   #say {
     font-size: clamp(46px, 3.3vw, 72px);
@@ -728,7 +895,7 @@ input[type='checkbox'] {
     bottom: 12%;
   }
   #keysHelp {
-    bottom: 158px;
+    bottom: 176px;
   }
   #doc {
     padding: 42px;
@@ -843,12 +1010,6 @@ select {
   }
 }
 
-.mouse #breathe::before {
-  content: '3';
-}
-#breathe {
-  touch-action: none;
-}
 #breath {
   position: fixed;
   left: 50%;

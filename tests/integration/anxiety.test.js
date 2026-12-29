@@ -27,6 +27,7 @@ describe('anxiety', () => {
     n.game.anxiety = 0;
     n.game.sayLeft = 0;
   };
+  const label = (id) => $(id).getAttribute('aria-label');
   const said = () => $('say').getAttribute('aria-label');
 
   it('grows slowly, and is shown', () => {
@@ -36,7 +37,9 @@ describe('anxiety', () => {
     expect(n.game.anxiety).toBeLessThan(0.1);
     n.game.anxiety = 0.55;
     me.wait(0.1);
-    expect($('sig').textContent).toBe('ANSIA ▮▮▮▯▯');
+    expect($('sig').getAttribute('aria-label')).toBe('ANSIA 3/5');
+    expect($('sig').querySelectorAll('.on')).toHaveLength(3);
+    expect($('kit').classList.contains('needed')).toBe(true);
   });
 
   it('goes down with a sip, as long as there is any', () => {
@@ -44,10 +47,14 @@ describe('anxiety', () => {
     for (let left = 2; left >= 0; left--) {
       n.game.anxiety = 0.9;
       press('Digit1');
+      me.wait(1.5);
+      n.drawFrame();
       me.wait(3);
       expect(n.game.anxiety).toBeLessThan(0.6);
       expect(n.equipment.sips).toBe(left);
-      expect($('thermos').textContent).toMatch(new RegExp(`^Camomilla ${left} sors`));
+      expect(label('thermos')).toMatch(new RegExp(`^Camomilla ${left} sors`));
+      expect($('thermos').querySelectorAll('.on')).toHaveLength(left);
+      expect($('thermos').classList.contains('spent')).toBe(!left);
       n.drawFrame();
     }
     n.game.anxiety = 0.9;
@@ -64,17 +71,17 @@ describe('anxiety', () => {
     n.game.anxiety = 0.35;
     $('walkman').click();
     me.wait(3.5);
-    expect($('walkman').textContent).toMatch(/^Walkman \d+ s$/);
+    expect(label('walkman')).toMatch(/^Walkman \d+ s$/);
     press('Digit2');
     n.drawFrame();
     me.wait(24);
     expect(n.game.anxiety).toBeLessThan(0.2);
-    expect($('walkman').textContent).toMatch(/%$/);
+    expect(label('walkman')).toMatch(/%$/);
     n.useItem('walkman');
     expect(said()).toContain('pile');
     n.equipment.battery = 1;
     me.wait(0.1);
-    expect($('walkman').textContent).toBe('Walkman pronto');
+    expect(label('walkman')).toBe('Walkman pronto');
   });
 
   describe('goes down with the breath', () => {
@@ -142,7 +149,7 @@ describe('anxiety', () => {
     expect(() => press('Digit4')).not.toThrow();
     n.useItem('thermos');
     n.useItem('walkman');
-    me.wait(3);
+    me.wait(4.5);
     expect([n.equipment.sips, n.equipment.isPlaying]).toEqual([2, false]);
     n.game.phase = 'ring';
     n.useItem('thermos');

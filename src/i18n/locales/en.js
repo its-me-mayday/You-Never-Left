@@ -44,7 +44,7 @@ export default {
   },
   hud: {
     goal: 'GET OUT',
-    goalWithEvidence: 'GET OUT   EVIDENCE {found}/{total}',
+    evidence: 'Evidence found: {found} of {total}',
     inBooth: 'IN THE BOOTH',
     round: 'Round {round} of 5, lights {lights} of 4',
     lastRound: 'Last round',
@@ -181,7 +181,8 @@ export default {
     tapeOver: 'The batteries are flat. The pool starts again.',
   },
   breath: {
-    button: 'Breathe (hold)',
+    name: 'Breathe',
+    howTo: 'hold',
     in: 'breathe in',
     full: 'let go',
     out: 'breathe out',

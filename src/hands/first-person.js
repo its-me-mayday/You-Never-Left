@@ -21,6 +21,7 @@ import { camera, scene, vec } from '../render/renderer.js';
 import { addSleeve, gripGeometry, leftHand, rightHand } from '../vending/props.js';
 import { vending } from '../vending/steps.js';
 import { addMesh } from '../world/primitives.js';
+import { buildCupInHand } from './cup-grip.js';
 
 const SCALE = 0.55;
 const FAR_BELOW = -0.2;
@@ -39,26 +40,6 @@ function buildFist() {
   addSleeve(inner, 1).rotation.set(-0.3, 0, -0.12);
   fist.add(inner);
   return fist;
-}
-
-function buildCup() {
-  const cup = new THREE.Group();
-  const steel = phong({ color: 0xc8302a, shininess: 90, specular: 0x888888 });
-  const tea = phong({ color: 0xc89a3a, shininess: 120, specular: 0xffffff });
-  const wall = addMesh(
-    cup,
-    new THREE.CylinderGeometry(0.036, 0.03, 0.085, 22, 1, true),
-    steel,
-    0,
-    0,
-    0,
-    false,
-  );
-  wall.material.side = THREE.DoubleSide;
-  addMesh(cup, cylinder(0.03, 0.03, 0.004), steel, 0, -0.042, 0, false);
-  addMesh(cup, cylinder(0.034, 0.034, 0.002), tea, 0, 0.026, 0, false);
-  cup.rotation.x = PI / 2;
-  return cup;
 }
 
 function buildWalkman() {
@@ -95,7 +76,7 @@ const openHand = new THREE.Group();
 addMesh(openHand, handGeometries[1], skinMaterial(), 0, 0, 0, false);
 addSleeve(openHand, 1).rotation.set(0.12, 0, -0.05);
 const fist = buildFist();
-const cup = buildCup();
+const { holder: cup, setTea } = buildCupInHand();
 const { walkman, reels } = buildWalkman();
 right.add(openHand, fist, cup, walkman);
 
@@ -142,7 +123,8 @@ const TORCH_TURN = turnFist(vec(0.3, -0.9, 0.35), vec(-0.05, 0.1, -1));
 const REST_TURN = turnOpen(vec(0.34, -0.62, 0.72), vec(-0.75, -0.6, -0.1));
 const REACH_TURN = turnOpen(vec(0.35, -0.42, 0.85), vec(-0.25, -0.95, -0.2));
 const FACE_TURN = turnOpen(vec(0.12, -1, 0.16), vec(-0.15, 0.1, 1));
-const CUP_TURN = turnFist(vec(0.75, -0.5, 0.35), vec(0, 1, 0.05));
+/** The palm looks left and towards the face, the index is near the rim. */
+const CUP_TURN = turnFist(vec(0.5, -0.3, 0.8), vec(0, -1, 0.06));
 const TAPE_TURN = turnOpen(vec(0.5, -0.5, 0.7), vec(-0.1, 0.7, 0.7));
 
 holders.forEach(({ hand }) => {
@@ -172,6 +154,8 @@ function corner() {
 
 const makeGesture = (name, seconds, update) => {
   gesture = { name, time: 0, seconds, update };
+  // The hand goes down to take it, and comes back with it.
+  if (name === 'cup') now.turn.copy(CUP_TURN);
 };
 /**
  * What the arms do, for whoever sees the player from outside: from 0, hanging, to 1.
@@ -232,18 +216,42 @@ export function knockWith(times, onHit) {
   });
 }
 
-export function drinkFromCup(onSip) {
-  let hasDrunk = false;
-  makeGesture('cup', 2.6, (t, rest) => {
-    const up = wave(t, 0.7, 0.6, 2.5);
-    const tilt = wave(t - 0.7, 0.5, 0.4, 1.3);
-    target.position.lerpVectors(rest, vec(0.035, -0.085 + 0.03 * tilt, -0.2), up);
-    target.turn.copy(CUP_TURN);
-    target.turn.premultiply(new THREE.Quaternion().setFromAxisAngle(vec(1, 0, 0), 0.75 * tilt));
-    if (t > 1.15 && !hasDrunk) {
-      hasDrunk = true;
-      onSip();
-    }
+const CUP_SECONDS = 4.1;
+/** Two sips: when each begins and ends. */
+const SIPPING = [
+  [1.15, 1.75],
+  [1.95, 2.75],
+];
+/** How far the head goes back while drinking, in radians. */
+let headBack = 0;
+export const headTiltWhileDrinking = () => headBack;
+
+/**
+ * The cup comes up, a breath to feel the warmth, two sips with the head going back, and down.
+ * @param {() => void} onSip called at each sip
+ * @param {() => void} onDone called when the cup leaves the lips
+ */
+export function drinkFromCup(onSip, onDone) {
+  const run = cues([...SIPPING.map(([from]) => [from + 0.2, onSip]), [SIPPING[1][1], onDone]]);
+  makeGesture('cup', CUP_SECONDS, (t, rest) => {
+    run(t);
+    const up = smootherstep(0, 0.7, t) * (1 - smootherstep(3.2, CUP_SECONDS - 0.05, t));
+    const near = smootherstep(0.75, 1.2, t) * (1 - smootherstep(2.7, 3.2, t));
+    const tilt = SIPPING.reduce(
+      (most, [from, to], i) =>
+        Math.max(
+          most,
+          (0.8 + i * 0.35) * smootherstep(from, from + 0.4, t) * (1 - smootherstep(to - 0.15, to + 0.3, t)),
+        ),
+      0,
+    );
+    // Held in front of the chest first, then with the rim at the mouth, below the picture.
+    const held = vec(0.045, -0.085, -0.235);
+    const atLips = vec(0.004, -0.088 + 0.012 * tilt, -0.128 - 0.012 * tilt);
+    target.position.lerpVectors(rest, held.lerp(atLips, near), up);
+    target.turn.copy(CUP_TURN).premultiply(new THREE.Quaternion().setFromAxisAngle(vec(1, 0, 0), tilt));
+    headBack = 0.13 * tilt;
+    setTea(1 - 0.42 * smoothstep(1.3, 1.75, t) - 0.45 * smoothstep(2.1, 2.75, t), tilt);
   });
 }
 
@@ -384,8 +392,9 @@ function moveRight(dt, rest) {
   const holds = gesture?.name;
   cup.visible = holds === 'cup';
   walkman.visible = holds === 'walkman';
-  fist.visible = cup.visible || holds === 'knock';
-  openHand.visible = !fist.visible;
+  fist.visible = holds === 'knock';
+  openHand.visible = !fist.visible && !cup.visible;
+  if (!cup.visible) headBack = 0;
   for (const { axis, weighted } of axes) {
     now.position[axis] = weighted.follow(target.position[axis], holds === 'knock' ? 0.03 : 0.09, dt);
   }

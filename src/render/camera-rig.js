@@ -4,6 +4,7 @@ import { game, isMode, player, view } from '../core/state.js';
 import { EYE_HEIGHT } from '../domain/gaze.js';
 import { Weighted } from '../domain/math.js';
 import { breathing } from '../game/breath.js';
+import { headTiltWhileDrinking } from '../hands/first-person.js';
 import { camera } from './renderer.js';
 
 const SEATED_EYES = 1.55;
@@ -33,7 +34,11 @@ export function placeCamera(dt) {
       lift,
     player.z,
   );
-  camera.rotation.set(player.pitch, player.yaw, Math.sin(player.bob * 0.5) * bob * 0.35 + unease + view.tilt);
+  camera.rotation.set(
+    player.pitch + headTiltWhileDrinking(),
+    player.yaw,
+    Math.sin(player.bob * 0.5) * bob * 0.35 + unease + view.tilt,
+  );
 }
 
 export function swayUnderwater() {

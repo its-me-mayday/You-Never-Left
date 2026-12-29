@@ -44,7 +44,7 @@ export default {
   },
   hud: {
     goal: 'ESCI DALLA PISCINA',
-    goalWithEvidence: 'ESCI DALLA PISCINA   PROVE {found}/{total}',
+    evidence: 'Prove trovate: {found} su {total}',
     inBooth: 'IN CABINA',
     round: 'Giro {round} di 5, luci {lights} su 4',
     lastRound: 'Ultimo giro',
@@ -180,7 +180,8 @@ export default {
     tapeOver: 'Le pile sono finite. La piscina ricomincia.',
   },
   breath: {
-    button: 'Respira (tieni premuto)',
+    name: 'Respira',
+    howTo: 'tieni premuto',
     in: 'inspira',
     full: 'rilascia',
     out: 'espira',

@@ -257,7 +257,9 @@ describe('rooms', () => {
     me.enter(1);
     n.game.roomTime = 200;
     me.wait(1);
-    const written = ['hudT', 'hudG', 'hudO', 'sig'].map((id) => $(id).textContent).join(' ');
+    const written = ['hudT', 'hudG', 'hudO', 'sig']
+      .map((id) => `${$(id).textContent} ${$(id).getAttribute('aria-label')}`)
+      .join(' ');
     expect(written).not.toMatch(/[▲▼◄►]|VICINA/);
     $('menuB').click();
     expect($('diary').textContent).toContain('Pagina mancante.');

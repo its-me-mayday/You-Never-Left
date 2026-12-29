@@ -13,9 +13,9 @@ import { vending } from '../vending/steps.js';
 import { updateKitBar } from './kit-bar.js';
 import { isPointerLocked } from './pointer.js';
 
-const FULL_BAR = '▮';
-const EMPTY_BAR = '▯';
-const BARS = 5;
+/** Calm, uneasy, afraid. */
+const MOODS = ['#9fe0c0', '#c8e07a', '#ecd052', '#f0a03c', '#ff7448', '#ff4c3c'];
+const SVG = 'http://www.w3.org/2000/svg';
 
 let written = '';
 
@@ -23,8 +23,7 @@ const isSeated = () => game.mode === 'seat' || game.phase === 'seat';
 
 function goal() {
   if (isSeated()) return t('hud.inBooth');
-  if (game.phase === 'sealed') return t('hud.goal');
-  return t('hud.goalWithEvidence', { found: evidenceBook.count, total: EVIDENCE.length });
+  return t('hud.goal');
 }
 
 function progress() {
@@ -48,15 +47,46 @@ export function updateHud() {
   $('hud').hidden = $('osd').hidden = !isVisible || (game.phase === 'seat' && isMode('held'));
   updateKitBar(isVisible && isMode('play', 'held'));
   if (!isVisible) return;
-  const bars = anxietyBars(game.anxiety);
   const isNight = game.phase === 'walk' && game.round < LAST_ROUND;
-  const lines = [
-    goal(),
-    progress(),
-    `> ${t(describeObjective(currentSituation()))}`,
-    isNight ? `${t('hud.anxiety')} ${FULL_BAR.repeat(bars)}${EMPTY_BAR.repeat(BARS - bars)}` : '',
-  ];
+  $('slots').style.display = isSeated() || game.phase === 'sealed' ? 'none' : '';
+  $('sig').style.display = isNight ? '' : 'none';
+  drawSlots();
+  drawAnxiety();
+  const lines = [goal(), progress(), `> ${t(describeObjective(currentSituation()))}`];
   if (lines.join('\n') === written) return;
   written = lines.join('\n');
-  [$('hudT').textContent, $('hudG').textContent, $('hudO').textContent, $('sig').textContent] = lines;
+  [$('hudT').textContent, $('hudG').textContent, $('hudO').textContent] = lines;
 }
+
+/** One slot for each piece of evidence, empty until it is found. */
+function drawSlots() {
+  const label = t('hud.evidence', { found: evidenceBook.count, total: EVIDENCE.length });
+  if ($('slots').getAttribute('aria-label') === label) return;
+  $('slots').setAttribute('aria-label', label);
+  [...$('slots').children].forEach((slot, i) => slot.classList.toggle('found', evidenceBook.has(i)));
+}
+
+/** The heart beats faster, and turns from green to red. */
+function drawAnxiety() {
+  const bars = anxietyBars(game.anxiety);
+  const label = `${t('hud.anxiety')} ${bars}/${MOODS.length - 1}`;
+  if ($('sig').getAttribute('aria-label') === label) return;
+  $('sig').setAttribute('aria-label', label);
+  $('sig').querySelector('em').textContent = t('hud.anxiety');
+  $('sig').style.setProperty('--mood', MOODS[bars]);
+  $('sig').style.setProperty('--pulse', `${1.25 - bars * 0.16}s`);
+  $('sig')
+    .querySelectorAll('.bars i')
+    .forEach((bar, i) => bar.classList.toggle('on', i < bars));
+}
+
+$('slots').append(
+  ...EVIDENCE.map(({ id }) => {
+    const slot = document.createElementNS(SVG, 'svg');
+    slot.setAttribute('viewBox', '0 0 24 24');
+    const icon = document.createElementNS(SVG, 'use');
+    icon.setAttribute('href', `#i-${id}`);
+    slot.append(icon);
+    return slot;
+  }),
+);

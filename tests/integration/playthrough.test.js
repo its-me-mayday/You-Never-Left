@@ -17,12 +17,16 @@ describe('a whole night, from the title to the street', () => {
   it('begins with the door being welded', () => {
     me.begin();
     expect(n.game.round).toBe(1);
-    expect($('hudT').textContent).toBe('ESCI DALLA PISCINA   PROVE 0/8');
+    expect($('hudT').textContent).toBe('ESCI DALLA PISCINA');
+    expect($('slots').getAttribute('aria-label')).toBe('Prove trovate: 0 su 8');
+    expect($('slots').querySelectorAll('svg')).toHaveLength(8);
   });
 
   it.each([1, 2, 3, 4])('can be walked through in round %i', (round) => {
     me.playRound(round % 3);
     expect(n.evidenceBook.count).toBe(round * 2);
+    me.wait(0.1);
+    expect($('slots').querySelectorAll('.found')).toHaveLength(round * 2);
     expect(n.game.repeats).toBe(0);
     n.drawFrame();
   });
