@@ -1,0 +1,109 @@
+/**
+ * What the action button offers. Each rule looks at the scene and returns a label and a
+ * function, or null; the first one that has something to offer wins.
+ */
+import { hideDouble } from '../actors/double.js';
+import { clack } from '../audio/sounds.js';
+import { game, player } from '../core/state.js';
+import { ROOM } from '../domain/building.js';
+import { EVIDENCE } from '../domain/evidence.js';
+import { phoneDialogue } from '../domain/phone-dialogue.js';
+import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND } from '../domain/rounds.js';
+import { answerPhone } from '../phone/phone-call.js';
+import { say } from '../ui/messages.js';
+import { buyDrink } from '../vending/machine.js';
+import { flipSwitch } from '../world/controls.js';
+import { switches } from '../world/switches.js';
+import { leaveBuilding, sitInBooth } from './endings.js';
+import { collectEvidence, evidenceAt, isEvidenceVisible } from './evidence-search.js';
+import { findExaminable } from './examinables.js';
+import { tryLockedDoor } from './opening.js';
+import { lostSelves, memory } from './progress.js';
+import { endRound } from './rounds.js';
+import { canSee, distanceTo, isDoubleAhead } from './situation.js';
+
+const offer = (label, run) => ({ label: `action.${label}`, run });
+
+function pickUpEvidence() {
+  const index = EVIDENCE.findIndex((item, i) => {
+    if (item.room !== player.room || !isEvidenceVisible(i)) return false;
+    const [x, y, z] = evidenceAt(i);
+    return distanceTo(x, z) < 1.45 && Math.abs(y - player.y) < 2.1;
+  });
+  return index < 0 ? null : offer('pickUp', () => collectEvidence(index));
+}
+
+const tryStreetDoor = () =>
+  game.phase === 'sealed' &&
+  game.sealedTime > 4 &&
+  distanceTo(-1.5, 6.8) < 1.6 &&
+  canSee(-1.5, 1.3, 6.8, 0.5) &&
+  offer('tryDoor', tryLockedDoor);
+
+const unlockStreetDoor = () =>
+  game.phase === 'booth' && distanceTo(-1.5, 6.8) < 1.5 && offer('useKey', leaveBuilding);
+
+const answer = () =>
+  game.phase === 'ring' &&
+  player.room === ROOM.LOBBY &&
+  distanceTo(-1.6, 0.2) < 1.9 &&
+  offer('answer', () => {
+    const { habits, round } = game;
+    answerPhone(
+      phoneDialogue(round, { habits, greeting: memory.greeting, lostSelves: lostSelves.count }),
+      endRound,
+    );
+  });
+
+const stayInBooth = () =>
+  game.phase === 'booth' && distanceTo(3.2, 2.9) < 1.7 && offer('stayInBooth', sitInBooth);
+
+function useSwitch() {
+  const { room } = player;
+  if (room === ROOM.LOBBY || room !== game.lightsDone + 1 || isDoubleAhead()) return null;
+  const { x, z } = switches[room].g.position;
+  const isOutOfReach = room === ROOM.POOL && game.round === DRAINED_ROUND && player.y >= -1.5;
+  if (distanceTo(x, z) >= 1.6 || isOutOfReach) return null;
+  return offer(game.round === DARK_ROUND ? 'lightOn' : 'lightOff', () => {
+    hideDouble();
+    flipSwitch(room);
+  });
+}
+
+const getDrink = () =>
+  game.phase === 'walk' &&
+  game.round < LAST_ROUND &&
+  player.room === ROOM.LOBBY &&
+  game.time > 1.6 &&
+  distanceTo(-2.7, 2.02) < 1.1 &&
+  canSee(-3.12, 1.1, 2.02, 0.72) &&
+  offer('buyDrink', buyDrink);
+
+function examine() {
+  if (game.sayLeft >= 1.2 || game.isPinned) return null;
+  const text = findExaminable();
+  if (!text) return null;
+  return offer('examine', () => {
+    clack(0.12);
+    say(text, 4, false);
+  });
+}
+
+const RULES = [
+  pickUpEvidence,
+  tryStreetDoor,
+  unlockStreetDoor,
+  answer,
+  stayInBooth,
+  useSwitch,
+  getDrink,
+  examine,
+];
+
+export function findAction() {
+  for (const rule of RULES) {
+    const action = rule();
+    if (action) return action;
+  }
+  return null;
+}

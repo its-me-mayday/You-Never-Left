@@ -1,0 +1,258 @@
+/** The five rounds: how one begins, how a room begins or starts over, how a round ends. */
+import { hideDouble } from '../actors/double.js';
+import { shadow } from '../actors/human.js';
+import { applyPose, caretaker, clearFigures, placeFigure } from '../actors/statues.js';
+import { clack, slam, sting } from '../audio/sounds.js';
+import { setMood, setShowerNoise, tone } from '../audio/synth.js';
+import { after, game, player, view } from '../core/state.js';
+import { scheduleDisturbances } from '../disturbances/director.js';
+import { stopDisturbances } from '../disturbances/kit.js';
+import { ENTRANCE_HEADINGS, ROOM, ROOM_PATHS } from '../domain/building.js';
+import { Habits, addToTotals, emptyTotals } from '../domain/habits.js';
+import { headingTo } from '../domain/math.js';
+import { Recorder } from '../domain/replay.js';
+import { Crossing, clarityAfter, repeatLine, resolveCrossing } from '../domain/room-rules.js';
+import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND, isLightOnAtStart, reflectionLag } from '../domain/rounds.js';
+import { repaintForRound } from '../graphics/print.js';
+import { hangUpAtOnce } from '../phone/phone-call.js';
+import { effects } from '../render/post.js';
+import { hideCard, showCard } from '../ui/card.js';
+import { fadeToBlack, glitch, say, setWhiteRound } from '../ui/messages.js';
+import { lockPointer } from '../ui/pointer.js';
+import { leaveMachine } from '../vending/machine.js';
+import { doors, rooms } from '../world/building.js';
+import { resetLockers, resetSwitch, setDoor, setWaterLevel, shutDoor } from '../world/controls.js';
+import { setPoolSign } from '../world/pool.js';
+import { switches } from '../world/switches.js';
+import { drops, hideFootprints } from '../world/traces.js';
+import { placeLostSelves } from './lost-selves.js';
+import { evidenceBook, lostSelves, memory, saveNight } from './progress.js';
+import { createRoomScene } from './round-scenes.js';
+
+/** Those who gather in the corners when a room starts over. */
+const CORNERS = [
+  [],
+  [
+    [-13.2, 1.2],
+    [-5, 1.3],
+    [-4.9, 6.2],
+  ],
+  [
+    [-8.7, -0.7],
+    [-13.1, -0.8],
+    [-8.6, -4.6],
+  ],
+  [
+    [13.2, -8.2],
+    [-5, -17.4],
+    [12.6, -15.6],
+  ],
+  [
+    [13.4, 4.6],
+    [8, 1],
+    [4.8, 1.2],
+  ],
+];
+const CORNER_POSES = [1, 2, 4];
+
+/** Where the caretaker in the booth sits, then stands, closer and closer. */
+const CARETAKER = [
+  { at: [2.32, 0.72], pose: 5 },
+  { at: [2.32, 0.72], pose: 5 },
+  { at: [1.9, 1.4], pose: 5 },
+  { at: [1.5, 1.9], pose: 1 },
+  { at: [1.35, 2.2], pose: 0 },
+  { at: [2, 1], pose: 0 },
+];
+/** From the second night on he is already waiting at the window. */
+const CARETAKER_WAITING = { at: [1.35, 1.6], pose: 0 };
+
+const isDark = () => game.round === DARK_ROUND;
+
+/** Called when the player walks through a door. */
+export function enterRoom(room) {
+  const crossing = resolveCrossing({
+    to: room,
+    lightsDone: game.lightsDone,
+    hasLeftEvidence: evidenceBook.isMissingIn(game.lightsDone, game.round),
+  });
+  if (crossing === Crossing.REPEAT) {
+    repeatRoom(game.lightsDone);
+    return;
+  }
+  player.room = room;
+  game.roomTime = 0;
+  if (crossing === Crossing.NOTHING) return;
+  game.roomRepeats = 0;
+  game.clarity = 1;
+  clearRoomEvents();
+  if (crossing === Crossing.PHONE) ringLobbyPhone();
+  else beginRoom(room);
+}
+
+function clearRoomEvents() {
+  stopDisturbances();
+  game.timers.clear();
+  game.scene = null;
+  hideDouble();
+  clearFigures();
+  drops.on = 0;
+  setShowerNoise(0, 0.2);
+  view.mirrorTurnsBack = false;
+  view.noReflection = false;
+}
+
+function ringLobbyPhone() {
+  game.phase = 'ring';
+  game.ringIn = 1.2;
+  game.habits.duration = game.time;
+}
+
+function beginRoom(room) {
+  game.scene = createRoomScene(game.round, room);
+  game.scene.enter?.();
+  if (room === ROOM.POOL) placeLostSelves();
+  scheduleDisturbances(room, game.roomRepeats);
+}
+
+/** The door led back into the same room, because something was left behind. */
+function repeatRoom(room) {
+  lostSelves.add();
+  game.repeats++;
+  game.roomRepeats++;
+  game.lightsDone = room - 1;
+  resetSwitch(room);
+  game.lit[room] = game.glow[room] = Number(isLightOnAtStart(game.round, room));
+  shutDoor(room);
+  shutDoor(room - 1);
+  const [x, z] = ROOM_PATHS[room][0];
+  Object.assign(player, { x, z, y: 0, yaw: ENTRANCE_HEADINGS[room], pitch: 0, room, lastDoor: -1 });
+  resetReflections();
+  setWaterLevel(game.round);
+  fadeToBlack(1);
+  slam(1);
+  tone(41, 30, 2.4, 0.5, 'sine', 0, 0.8);
+  effects.ca = 2.2;
+  effects.warp = 1;
+  game.clarity = clarityAfter(game.roomRepeats);
+  view.keyLevel = 0;
+  view.keyRoom = room;
+  game.mode = 'held';
+  game.roomTime = 0;
+  clearRoomEvents();
+  beginRoom(room);
+  gatherInCorners(room);
+  after(0.55, () => {
+    fadeToBlack(0, 250);
+    game.mode = 'play';
+    glitch(0.5, 0.8);
+    sting(0.2);
+  });
+  after(1.5, () => say(repeatLine(game.roomRepeats), 4.5));
+}
+
+function gatherInCorners(room) {
+  const isCrowded = isDark() || (room === ROOM.POOL && game.round === DRAINED_ROUND);
+  if (isCrowded) return;
+  CORNERS[room].slice(0, game.roomRepeats).forEach(([x, z], i) => {
+    placeFigure(8 + i, x, z, headingTo(x, z, player.x, player.z), 0, 0, CORNER_POSES[i]);
+  });
+}
+
+function resetReflections() {
+  game.trail = [];
+  game.isPinned = false;
+  shadow.on = 0;
+  view.underwater = 0;
+  view.watchersOnShore = false;
+  view.reflectionIsFree = false;
+  view.noReflection = false;
+  view.mirrorTurnsBack = false;
+}
+
+export function beginRound(round, isFirst = false) {
+  clearRoomEvents();
+  leaveMachine();
+  hangUpAtOnce();
+  resetReflections();
+  Object.assign(game, {
+    round,
+    phase: 'walk',
+    lightsDone: 0,
+    clarity: 1,
+    roomRepeats: 0,
+    time: 0,
+    roomTime: 0,
+    habits: new Habits(),
+    recorder: new Recorder(),
+  });
+  player.lastDoor = -1;
+  setWhiteRound(round === LAST_ROUND);
+  arrangeBuilding(round);
+  placeCaretaker(round);
+  view.reflectionLag = reflectionLag(round);
+  view.keyRoom = player.room;
+  view.keyLevel = 0;
+  setMood(round);
+  saveNight({ round, repeats: game.repeats, recordings: game.recordings, totals: game.totals });
+  if (round === LAST_ROUND) beginLastRound();
+  else {
+    after(1.4, () => setDoor(0, 1));
+    after(isFirst ? 1.6 : 0.8, () => say(`round.voice${round}`, 6));
+  }
+}
+
+function arrangeBuilding(round) {
+  repaintForRound(round);
+  hideFootprints();
+  drops.dir = -1;
+  game.lit.forEach((_, room) => {
+    game.lit[room] = game.glow[room] = Number(isLightOnAtStart(round, room));
+  });
+  doors.forEach((_, index) => shutDoor(index));
+  resetLockers();
+  switches.forEach((_, room) => resetSwitch(room));
+  setWaterLevel(round);
+  setPoolSign(round === LAST_ROUND ? null : `sign.pool${round}`);
+}
+
+function placeCaretaker(round) {
+  const { at, pose } = round === 1 && memory.nights ? CARETAKER_WAITING : CARETAKER[round];
+  caretaker.visible = round !== LAST_ROUND;
+  caretaker.position.set(at[0], 0, at[1]);
+  caretaker.rotation.y = headingTo(...at, -1.5, 4);
+  caretaker.head.rotation.y = 0;
+  applyPose(caretaker, pose);
+  rooms[0].boothDoor.rotation.y = round === LAST_ROUND ? 1.8 : 0;
+}
+
+/** The doors open only onto rooms that are finished, so all the evidence has been found. */
+function beginLastRound() {
+  game.fear = 0;
+  game.phase = 'booth';
+  rooms[0].weld.visible = false;
+  say('round.doorIsFree', 6);
+}
+
+export function goToRound(round) {
+  game.mode = 'held';
+  fadeToBlack(1);
+  slam(0.9);
+  after(0.9, () => showCard(round));
+  after(4.6, () => {
+    hideCard();
+    beginRound(round);
+    fadeToBlack(0, 500);
+    clack(0.8);
+    game.mode = 'play';
+    glitch(0.6, 0.7);
+    lockPointer();
+  });
+}
+
+export function endRound() {
+  game.clarity = 1;
+  game.totals = addToTotals(game.totals ?? emptyTotals(), game.habits);
+  game.recordings[game.round] = game.recorder.samples;
+  goToRound(game.round + 1);
+}

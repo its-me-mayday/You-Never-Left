@@ -1,0 +1,77 @@
+
+@font-face{font-family:'Six Caps';font-display:swap;src:url(fonts/six-caps.woff2) format('woff2')}
+@font-face{font-family:'Reenie Beanie';font-display:swap;src:url(fonts/reenie-beanie.woff2) format('woff2')}
+@font-face{font-family:'Cutive Mono';font-display:swap;src:url(fonts/cutive-mono.woff2) format('woff2')}
+@font-face{font-family:'VT323';font-display:swap;src:url(fonts/vt323.woff2) format('woff2')}
+@font-face{font-family:'Fell';font-display:swap;src:url(fonts/fell.woff2) format('woff2')}
+@font-face{font-family:'Insegna';font-weight:700;font-display:swap;src:url(fonts/insegna.woff2) format('woff2')}
+@font-face{font-family:'Shrikhand';font-weight:400;font-display:swap;src:url(fonts/shrikhand.woff2) format('woff2')}
+:root{color-scheme:dark;--ink:#e6efe6;--dim:#93a8a4;--bg:#03090b;--acid:#d7e85a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:21px/1.25 VT323,'Courier New',monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+p{margin:0}h1,h2{margin:0;font-weight:400;font-family:Fell,Georgia,serif;line-height:1}
+button{font:23px/1.1 VT323,monospace;min-height:48px;padding:10px 22px;border:1px solid #e6efe655;border-radius:0;background:#03090bcc;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}button.go{background:var(--acid);color:#10140a;border-color:var(--acid)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#c{position:fixed;inset:0;width:100%;height:100%}
+#black{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+.scr{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;padding:24px}
+.scr>div{width:min(100%,480px);margin:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#say{position:fixed;left:20px;right:20px;top:19%;text-align:center;font:clamp(29px,3.4vw,44px)/1.15 'Reenie Beanie',cursive;text-shadow:0 0 6px #000,0 0 18px #000,0 0 30px #000;opacity:0;transition:opacity .6s;pointer-events:none}
+#act{position:fixed;left:50%;bottom:max(30px,9%);transform:translateX(-50%);white-space:nowrap}
+.mouse #act::before{content:'E';border:1px solid #10140a88;padding:2px 8px;margin-right:10px}
+#menuB{position:fixed;top:12px;right:12px;font-size:21px;min-height:44px;padding:8px 14px}
+#dot{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#e6efe699;pointer-events:none}
+#stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #e6efe655;pointer-events:none}
+#stick i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:#e6efe677}
+#call.phone{justify-content:flex-end;padding-bottom:9vh;background:linear-gradient(#0000 30%,#0009 58%,#000d)}#call.phone p{min-height:1.2em}#call.vending{display:grid;grid-template-columns:1fr 1fr;align-content:end;justify-content:center;width:100%;padding-inline:max(24px,calc(50vw - 300px))}#call.vending p{grid-column:1/-1;max-width:none}#call.vending button{width:auto}
+#card{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:10px;pointer-events:none}#card h2{font-size:clamp(54px,8vw,120px);margin:0}#card p{max-width:30em;font-size:1.15em}
+#call{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;background:radial-gradient(#000a,#000e);text-align:center;cursor:pointer}
+#call p{font:clamp(36px,5vw,62px)/1.1 'Reenie Beanie',cursive;max-width:16em;min-height:2.3em;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-end;column-gap:.28em;margin-bottom:12px}
+#call button{width:min(80vw,360px)}
+body.white #say{color:#101416;text-shadow:0 0 8px #fff,0 0 16px #fff}
+
+#say span,#callP span{display:inline-block}.word{white-space:nowrap}.fancy{font-family:Fell,serif;font-size:.78em}.shaky{animation:tremble .7s steps(1) infinite}
+@keyframes tremble{20%{transform:translate(1px,-2px) rotate(3deg)}45%{transform:translate(-2px,1px) skewX(-9deg)}70%{transform:translate(1px,1px) rotate(-4deg)}}
+#hud{position:fixed;left:18px;top:14px;right:104px;pointer-events:none;color:#f0f4e8;text-shadow:2px 2px 0 #000,0 0 7px #9fe8dc66;font-size:23px;line-height:1.05}
+#hudT{white-space:pre-wrap;display:block}#hudG{display:block;color:#c8d4d0;font-size:.82em}#hud b{font-weight:400;display:block;color:var(--acid);margin-top:5px}#sig{display:block;color:#ff6a52;min-height:1.1em}
+#osd{position:fixed;left:18px;bottom:16px;pointer-events:none;font-size:23px;line-height:1;color:#f0f4e8cc;text-shadow:2px 2px 0 #000}
+.white #hudG,.white #hud,.white #osd,.white #hud b{color:#101416;text-shadow:none}
+#doc{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:18px;background:linear-gradient(#0000 45%,#000c 75%);cursor:pointer}
+#doc>div{width:min(100%,660px);border:3px double #c8d0b8;background:#060a10ee;padding:16px 20px;font-size:24px;line-height:1.15}
+#doc h3{margin:0 0 6px;font:400 27px/1 VT323,monospace;color:var(--acid)}#docM{font:1.45em/1.08 'Reenie Beanie',cursive;color:#f4ecd6;margin:12px 0 0;padding-top:10px;border-top:1px solid #c8d0b855}#diary{display:grid;gap:7px;margin:14px 0 4px;padding:14px 18px;background:#e9dfc2;color:#2a2620;font:27px/1.08 'Reenie Beanie',cursive}#diary b{font:400 30px/1 Fell,serif}#diary .faint{opacity:.5}#doc i{display:block;font-style:normal;color:var(--dim);margin-top:10px}
+@media (max-width:600px){#hud,#osd{font-size:20px}#act{bottom:max(62px,11%)}#doc>div{font-size:21px}#say{top:19%}}
+#keysHelp{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);color:#f0f4e8;text-shadow:2px 2px 0 #000;pointer-events:none;white-space:nowrap;transition:opacity .8s}#keysHelp kbd{font:inherit;border:1px solid #e6efe699;padding:0 8px;margin:0 6px 0 16px}
+#clickToLook{position:fixed;left:50%;top:56%;transform:translateX(-50%);color:var(--acid);text-shadow:2px 2px 0 #000;pointer-events:none;white-space:nowrap}
+.lock{cursor:none}
+
+#home{background:linear-gradient(#03090b22,#03090b88 45%,#03090bf5)}
+#home>div{margin:auto auto 0;width:min(100%,620px)}
+#home h1{position:relative;font-size:clamp(62px,17vw,138px);line-height:.8;white-space:nowrap;filter:url(#ruin);animation:slip 5s steps(1) infinite}
+#home h1 span{display:block}#home h1 span+span{margin-left:.62em}
+#home .gr{font:clamp(34px,8vw,62px)/1 'Reenie Beanie',cursive;color:#e0301f;transform:rotate(-4deg);margin:-.25em 0 0 1.9em;width:max-content;text-shadow:2px 1px 0 #5a0c08}
+@keyframes slip{0%,100%{transform:none}91%{transform:translate(5px,-2px) skewX(-7deg)}93%{transform:translate(-7px,2px) scaleY(1.09)}95%{transform:none}97%{transform:translate(2px,3px)}}
+#home p.goal{margin:16px 0 0;max-width:30em;text-shadow:2px 2px 0 #000}
+#home .m{display:grid;justify-items:start;margin:14px 0 0}#home .m button{border:0;background:none;font-size:31px;min-height:44px;padding:4px 0 4px 32px;position:relative;text-shadow:2px 2px 0 #000;color:var(--ink)}
+#home .m button:hover,#home .m button:focus-visible{color:var(--acid);outline:none}#home .m button:hover::before,#home .m:not(:hover) button:focus-visible::before,#home .m:not(:hover):not(:focus-within) button:first-child::before{content:'\25BA';position:absolute;left:0;animation:blink 1s steps(2,jump-none) infinite}@keyframes blink{to{opacity:0}}
+#boot{position:fixed;inset:0;background:#000;display:grid;place-content:center;justify-items:center;text-align:center;gap:16px;animation:vanish 3.6s forwards;pointer-events:none;z-index:5;padding:20px}
+#boot svg{width:130px}#boot p{color:#c8d4d0}@keyframes vanish{0%{opacity:0}12%,82%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#boot{display:none}}
+#home .row,.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.dim{color:var(--dim);font-size:19px;margin-top:12px}
+#menu,#end{background:#03090bf0}h2{font-size:52px;margin-bottom:14px;text-shadow:3px 2px 0 #c8281c99,-2px 0 0 #35d8d066}
+label{display:block;margin:12px 0}label.c{display:flex;gap:12px;align-items:center;min-height:44px}
+input[type=range]{display:block;width:100%;height:40px;accent-color:var(--acid)}input[type=checkbox]{width:24px;height:24px;accent-color:var(--acid)}
+#end dl{display:grid;grid-template-columns:1fr auto;gap:8px 18px;margin:0 0 16px}#end dd{margin:0;text-align:right;color:var(--acid)}
+#end p.v{font:34px/1.1 'Reenie Beanie',cursive;margin:14px 0}
+@media (min-width:1200px) and (min-height:680px){body{font-size:27px}button{font-size:28px;min-height:56px}#hud,#osd{font-size:32px;left:42px}#hud{top:34px;right:220px}#osd{bottom:36px}#menuB{top:32px;right:38px;font-size:25px}
+ #say{font-size:clamp(46px,3.3vw,72px);top:15%}#callP{font-size:clamp(60px,4.4vw,92px)!important}#call button{width:520px}#act{font-size:31px;padding:12px 30px;bottom:12%}#keysHelp{bottom:36px}
+ #doc{padding:42px}#doc>div{width:min(100%,900px);font-size:33px;padding:24px 30px}#doc h3{font-size:38px}.scr>div{width:min(100%,720px)}#menu>div{width:min(100%,900px)}h2{font-size:82px}.dim{font-size:25px}#end p.v{font-size:44px}
+ .scr{padding:48px 8vw}#home>div{width:min(100%,960px);margin:auto auto auto 0}#home{background:linear-gradient(90deg,#03090bd9,#03090b66 55%,#03090b00)}#home h1{font-size:clamp(130px,11.5vw,230px)}#home .gr{font-size:clamp(60px,5vw,96px)}#home .m button{font-size:42px;padding-left:44px}#dot{width:6px;height:6px}}
+@media (max-height:520px){#home h1{font-size:52px}#home h1 span{display:inline}#home h1 span+span{margin:0 0 0 .3em}#home .gr{font-size:28px;margin-top:0}#home p.goal{margin-top:8px;font-size:18px}#home .m{margin-top:4px;grid-auto-flow:column;gap:22px}h2{font-size:38px}#call p{min-height:0;font-size:32px}.scr{padding:14px 24px}#call{gap:8px}#call button{min-height:44px;padding:6px}}
+
+select{font:23px/1.1 VT323,monospace;min-height:48px;width:100%;margin-top:6px;padding:8px 12px;border:1px solid #e6efe655;border-radius:0;background:#03090b;color:var(--ink)}
+@media (min-width:1200px) and (min-height:680px){select{font-size:28px;min-height:56px}}

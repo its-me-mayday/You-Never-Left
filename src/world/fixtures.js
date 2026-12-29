@@ -1,0 +1,57 @@
+/** Doors, lockers, fan, showers and lane ropes in motion. */
+import { random } from '../core/random.js';
+import { game, player, view } from '../core/state.js';
+import { ROOM } from '../domain/building.js';
+import { lerp } from '../domain/math.js';
+import { DRAINED_ROUND } from '../domain/rounds.js';
+import { doors } from './building.js';
+import { lockers } from './changing-room.js';
+import { laneRopes } from './pool.js';
+import { fan } from './pump-room.js';
+import { drops } from './traces.js';
+
+const DROP_HEIGHT = 2.2;
+const FAN_SPEED = [0, 1.9, 1.9, -2.2, 0.5, 1.9];
+
+export function animateFixtures(dt) {
+  animateDoors(dt);
+  animateLockers(dt);
+  fan.rotation.z += dt * FAN_SPEED[game.round];
+  animateDrops(dt);
+  // In the third round the water is up on the ceiling, and the ropes are too.
+  const isDrained = game.round === DRAINED_ROUND;
+  laneRopes.position.y = isDrained ? 5.4 : 0;
+  laneRopes.visible = !(isDrained && view.underwater);
+}
+
+function animateDoors(dt) {
+  for (const door of doors) {
+    door.o = lerp(door.o, door.to, Math.min(1, dt * (door.to ? 2.4 : 9)));
+    door.h.rotation.y = door.base + door.sgn * door.o * 1.65 * (door.axis === 'x' ? -1 : 1);
+  }
+}
+
+function animateLockers(dt) {
+  for (const locker of lockers) {
+    if (locker.shake > 0) {
+      locker.shake -= dt;
+      locker.rotation.y = Math.sin(view.clock * 70) * 0.06;
+    } else locker.rotation.y = lerp(locker.rotation.y, locker.to ?? 0, Math.min(1, dt * 5));
+  }
+}
+
+/** `drops.on` has one bit for each running shower; `drops.dir` is 1 when the water goes up. */
+function animateDrops(dt) {
+  drops.visible = Boolean(drops.on) && (player.room === ROOM.CHANGING || player.room === ROOM.SHOWERS);
+  if (!drops.visible) return;
+  const position = drops.geometry.attributes.position;
+  const step = drops.dir * dt * (drops.dir > 0 ? 1.5 : 4.5);
+  for (let i = 0; i < position.count; i++) {
+    const isRunning = drops.on & (1 << (i % 4));
+    const y = position.getY(i);
+    if (!isRunning) position.setY(i, -5);
+    else if (y < -1) position.setY(i, random() * DROP_HEIGHT);
+    else position.setY(i, (y + step + DROP_HEIGHT) % DROP_HEIGHT);
+  }
+  position.needsUpdate = true;
+}
