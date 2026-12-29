@@ -2,7 +2,9 @@
 
 A first-person psychological horror game for the browser, built to look like a 1997 console game. The game itself is in Italian.
 
-28 December 1997. The Nettuno public pool closes for good tonight, and you are the night caretaker. The game records how you walk, where you stop and how often you look back. Then it shows you.
+28 December 1997. It is your last night as caretaker of the Nettuno public pool. Someone welds the street door shut while you are still inside. Find out what happened to you, and get out.
+
+The game records how you walk, where you stop and how often you look back. Then it shows you.
 
 Nothing chases you.
 
@@ -12,12 +14,13 @@ Nothing chases you.
 
 ## Goal
 
-- Complete five rounds of the building. Each round has its own rule, always shown at the top left.
-- Find the eight pieces of evidence, two in each of the first four rounds. A "PROVA VICINA" signal tells you when one is close.
-- Evidence you miss comes back in later rounds, and what you have found is kept between games.
-- With all eight, the street door opens. Without them, someone will keep your seat for you.
+**Get out of the pool.** Find the eight pieces of evidence. Each one adds a page to your diary, and only when you remember everything can you open the street door.
 
-There are two endings.
+- There are four rounds of the building, with two new pieces of evidence in each, then a last one to leave. What to do next is always shown at the top left.
+- A "PROVA VICINA" signal tells you when evidence is close. The diary in the pause menu says where the missing pages are.
+- If something is still missing in the last round, answer the phone to go back and look for it.
+
+There are two endings, and both explain the story.
 
 ## Losing
 
