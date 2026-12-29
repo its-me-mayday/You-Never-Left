@@ -8,6 +8,8 @@ import { game, view } from '../core/state.js';
 import { animateDisturbances } from '../disturbances/director.js';
 import { lerp } from '../domain/math.js';
 import { animateWelding } from '../game/welding.js';
+import { animateSparks } from '../interactions/props.js';
+import { animatePull, moveToSwitch } from '../interactions/pull-switch.js';
 import { animatePhone, walkToPhone } from '../phone/phone-call.js';
 import { animateVending, moveBuyer } from '../vending/machine.js';
 import { animateEvidence } from '../world/evidence-view.js';
@@ -22,6 +24,7 @@ export function animateWorld(dt) {
   animateDisturbances(dt);
   walkToPhone();
   moveBuyer(dt);
+  moveToSwitch(dt);
   animateWelding(dt);
   view.clock += dt;
   causticUniforms.t.value = view.clock;
@@ -33,6 +36,8 @@ export function animateWorld(dt) {
   // The hands are placed in front of the camera, so they come after it.
   animatePhone(dt);
   animateVending(dt);
+  animatePull();
+  animateSparks(dt);
   swayUnderwater();
   game.fear = lerp(game.fear, game.fearTarget, Math.min(1, dt * (game.fearTarget > game.fear ? 2 : 0.6)));
   flickerTimecode(dt);

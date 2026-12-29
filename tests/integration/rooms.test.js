@@ -157,23 +157,23 @@ describe('rooms', () => {
   });
 
   it('can be examined, and say different things as the night goes on', () => {
-    const examine = (x, y, z, from) => {
+    const examine = (x, y, z, from, label) => {
       me.approach(...from, 0.3);
       me.wait(12);
       n.game.sayLeft = 0;
       me.lookAt(x, y, z);
       n.game.roomTime = 0;
-      me.act('examine');
+      me.act(label);
       return $('say').getAttribute('aria-label');
     };
     beginAt(1);
-    expect(examine(0.38, 1.7, 0.2, [0.3, 1.4])).toContain('gatto');
-    expect(examine(-1.5, 1.3, 6.8, [-1.5, 5.7])).toContain('ne hai 0 su 8');
+    expect(examine(0.38, 1.7, 0.2, [0.3, 1.4], 'lift')).toContain('gatto');
+    expect(examine(-1.5, 1.3, 6.8, [-1.5, 5.7], 'push')).toContain('ne hai 0 su 8');
     beginAt(3, [0, 1, 2, 3, 4, 5, 6, 7]);
-    expect(examine(-1.5, 1.3, 6.8, [-1.5, 5.7])).toContain('vecchia di anni');
-    expect(examine(1, 1.4, 1.4, [0.4, 2])).toContain('seduto in cabina');
+    expect(examine(-1.5, 1.3, 6.8, [-1.5, 5.7], 'push')).toContain('vecchia di anni');
+    expect(examine(1, 1.4, 1.4, [0.4, 2], 'knock')).toContain('seduto in cabina');
     beginAt(5, [0, 1, 2, 3, 4, 5, 6, 7]);
-    expect(examine(1, 1.4, 1.4, [0.4, 2])).toContain('vuota');
+    expect(examine(1, 1.4, 1.4, [0.4, 2], 'knock')).toContain('vuota');
   });
 
   it.each([
@@ -191,8 +191,12 @@ describe('rooms', () => {
     [0, -0.2, 2.4, 0.2, 'La lancetta trema'],
     [1, -8.8, 1.5, 6.8, ['imitarti', 'Ti dà le spalle', "Non c'è nessuno", 'dietro di te']],
     [1, -8, 1.3, 2.9, 'Armadietti'],
+    [1, -9.65, 0.95, 6.65, 'Non è trasparente'],
     [2, -12.7, 1.3, -7.2, 'tenda di plastica'],
+    [2, -13.7, 1.15, -4, 'manopola'],
     [3, 10.4, 0.5, -9, 'corsia 3'],
+    [3, 6.9, 0.3, -4, ['sotto il bordo', 'sotto il bordo', 'dieci dita', 'sotto il bordo']],
+    [4, 9.1, 1.4, 0.45, 'Ora 90'],
     [4, 13, 1.8, 1.4, 'La ventola gira'],
     [4, 9.4, 1.2, 5.8, 'La pompa è spenta'],
   ])('let the player examine what is in room %i at %f, %f, %f', (room, x, y, z, expected) => {
@@ -209,7 +213,7 @@ describe('rooms', () => {
       me.lookAt(x, y, z);
       const { action, label } = n.findAction() ?? {};
       if (label === 'action.buyDrink') return;
-      expect([room, round, label, action]).toEqual([room, round, 'action.examine', undefined]);
+      expect([room, round, label.split('.')[0], action]).toEqual([room, round, 'action', undefined]);
       n.findAction().run();
       expect($('say').getAttribute('aria-label')).toContain([expected].flat()[round - 1] ?? expected);
     }

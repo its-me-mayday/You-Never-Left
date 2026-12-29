@@ -66,6 +66,13 @@ export default {
     pickUp: 'Raccogli',
     buyDrink: 'Prendi da bere',
     examine: 'Esamina',
+    touch: 'Tocca',
+    lift: 'Solleva il foglio',
+    knock: 'Bussa sul vetro',
+    push: 'Spingi',
+    open: 'Apri un armadietto',
+    openTap: "Apri l'acqua",
+    listen: "Appoggia l'orecchio",
     speak: 'Parla nella cornetta',
   },
   objective: {
@@ -180,6 +187,11 @@ export default {
     curtain: "Una tenda di plastica. Dall'altra parte qualcuno trattiene il respiro. Sei tu.",
     block: 'Blocco di partenza della corsia 3. Ci sono due impronte. Sono del tuo numero.',
     fan: 'La ventola gira. Il cavo è staccato dal 1997.',
+    tap: "L'acqua c'è ancora. Non è trasparente.",
+    shower: 'La manopola è tiepida. Qualcuno ha appena finito.',
+    water: "Qualcosa si muove sotto il bordo. L'acqua è bassa, qui.",
+    waterGone: "Manca l'acqua. Sul bordo ci sono i segni di dieci dita.",
+    panel: 'Gli strumenti segnano 70 al minuto. Ora 90.',
     pump: 'La pompa è spenta. Ha il ritmo di uno che dorme.',
   },
   intro: {
@@ -413,6 +425,7 @@ export default {
     caretaker: 'il custode è atteso in vasca il custode è atteso in vasca',
   },
   sign: {
+    lights: 'LUCI',
     poolTitle: 'NETTUNO',
     pool1: 'VIETATO CORRERE',
     pool2: 'VIETATO FERMARSI',

@@ -10,6 +10,8 @@ to you, and get out.
 
 - You cannot lose. If you leave a room without its evidence, the door leads back into the same room.
 - The game records how you walk, where you stop and when you turn around, and uses it.
+- Almost everything can be touched, and most things react: seventeen objects do something they should not,
+  and the light switches do not always want to be pulled.
 - There are two endings, twelve things that can come out of the vending machine, and twenty more that can
   happen while you are busy.
 
@@ -38,6 +40,7 @@ src/
   game/           rounds, rooms, actions, endings: applies the rules to the scene
   vending/        the vending machine and its outcomes
   disturbances/   unscripted events, by room
+  interactions/   what objects and light switches do when they are touched
   phone/ actors/  the receiver, the figures and their poses
   world/          rooms and furniture
   graphics/       signs and posters, painted on canvases
@@ -72,7 +75,7 @@ browser.
 - **Unit**: every rule and every text, with 100% coverage required.
 - **Integration**: the whole game in Node, on the real page with a stand-in for WebGL and Web Audio. A
   scripted player walks all five rounds, finds the evidence, answers the phone and reaches both endings.
-- **End to end**: Chromium draws every room in every round, every drink and every disturbance, and fails on
+- **End to end**: Chromium draws every room in every round, every drink, disturbance and reaction, and fails on
   any console error, such as a shader that does not compile.
 
 Add `?debug` to the address to reach the game from the console, as `neverLeft`.

@@ -1,7 +1,7 @@
 /** With `?debug` in the address, tests and curious people can drive the game by hand. */
 import { playback } from './actors/double.js';
 import { double } from './actors/human.js';
-import { figures } from './actors/statues.js';
+import { caretaker, figures } from './actors/statues.js';
 import { settings } from './core/settings.js';
 import { game, input, player, view } from './core/state.js';
 import { DISTURBANCES } from './disturbances/catalogue.js';
@@ -14,6 +14,9 @@ import { canStandAt, keys } from './game/movement.js';
 import { evidenceBook, lostSelves, memory } from './game/progress.js';
 import { beginRound, enterRoom } from './game/rounds.js';
 import { translator } from './i18n/index.js';
+import { isReacting } from './interactions/kit.js';
+import { TWISTS, forceTwist, pullSwitch } from './interactions/pull-switch.js';
+import { REACTIONS } from './interactions/reactions.js';
 import { phoneCall } from './phone/phone-call.js';
 import { drawFrame } from './render/draw.js';
 import { effects } from './render/post.js';
@@ -65,6 +68,12 @@ export function exposeDebug(tick) {
       skipLine,
       forceOutcome,
       runDisturbance,
+      REACTIONS,
+      isReacting,
+      caretaker,
+      TWISTS,
+      forceTwist,
+      pullSwitch,
       settings,
       evidenceAt,
       camera,

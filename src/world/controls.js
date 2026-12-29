@@ -6,7 +6,7 @@ import { DARK_ROUND, DRAINED_ROUND } from '../domain/rounds.js';
 import { sky, water } from '../render/reflections.js';
 import { doors } from './building.js';
 import { lockers } from './changing-room.js';
-import { switches } from './switches.js';
+import { LAMP, LEVER_OFF, LEVER_ON, switches } from './switches.js';
 
 export function setDoor(i, o, loud) {
   const d = doors[i];
@@ -36,13 +36,14 @@ export function resetLockers() {
   lockers[4].to = -0.35;
 }
 
-const isLeverUp = (isOn) => (isOn ? -0.3 : 0.3);
+export const leverAngle = (isOn) => (isOn ? LEVER_ON : LEVER_OFF);
 
 export function resetSwitch(room) {
   const lamp = switches[room];
   if (!lamp) return;
-  lamp.led.material.color.set(0xff3020);
-  lamp.l.rotation.x = isLeverUp(game.round !== DARK_ROUND);
+  lamp.led.material.color.set(LAMP.TODO);
+  lamp.lever.to = leverAngle(game.round !== DARK_ROUND);
+  lamp.lever.rotation.x = lamp.lever.to;
 }
 
 /** Moves the water, and the switch that goes down with it. */
@@ -50,7 +51,8 @@ export function setWaterLevel(round) {
   const isDrained = round === DRAINED_ROUND;
   sky.visible = isDrained;
   water.visible = !isDrained;
-  const { g } = switches[ROOM.POOL];
+  const { g, conduit } = switches[ROOM.POOL];
+  conduit.visible = !isDrained;
   if (isDrained) {
     g.position.set(9.93, -0.85, -9);
     g.rotation.y = -PI / 2;
@@ -67,8 +69,8 @@ export function flipSwitch(room, byDouble = false) {
   const lamp = switches[room];
   const turnsOn = game.round === DARK_ROUND;
   clack(0.9, spatial(lamp.g.position.x, lamp.g.position.z).pan);
-  lamp.l.rotation.x = isLeverUp(turnsOn);
-  lamp.led.material.color.set(0x103010);
+  lamp.lever.to = leverAngle(turnsOn);
+  lamp.led.material.color.set(LAMP.DONE);
   game.lit[room] = turnsOn ? 1 : 0;
   game.scene?.onSwitch?.(byDouble);
   if (!game.scene?.keepsDoorClosed) after(1.1, () => setDoor(room, 1));

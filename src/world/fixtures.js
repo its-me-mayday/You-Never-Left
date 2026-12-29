@@ -8,6 +8,7 @@ import { doors } from './building.js';
 import { lockers } from './changing-room.js';
 import { laneRopes } from './pool.js';
 import { fan } from './pump-room.js';
+import { switches } from './switches.js';
 import { drops } from './traces.js';
 
 const DROP_HEIGHT = 2.2;
@@ -16,7 +17,8 @@ const FAN_SPEED = [0, 1.9, 1.9, -2.2, 0.5, 1.9];
 export function animateFixtures(dt) {
   animateDoors(dt);
   animateLockers(dt);
-  fan.rotation.z += dt * FAN_SPEED[game.round];
+  animateLevers(dt);
+  fan.rotation.z += dt * FAN_SPEED[game.round] * fan.power;
   animateDrops(dt);
   // In the third round the water is up on the ceiling, and the ropes are too.
   const isDrained = game.round === DRAINED_ROUND;
@@ -28,6 +30,14 @@ function animateDoors(dt) {
   for (const door of doors) {
     door.o = lerp(door.o, door.to, Math.min(1, dt * (door.to ? 2.4 : 9)));
     door.h.rotation.y = door.base + door.sgn * door.o * 1.65 * (door.axis === 'x' ? -1 : 1);
+  }
+}
+
+/** A lever snaps, unless a hand is holding it. */
+function animateLevers(dt) {
+  for (const lamp of switches) {
+    if (!lamp || lamp.lever.isHeld) continue;
+    lamp.lever.rotation.x = lerp(lamp.lever.rotation.x, lamp.lever.to, Math.min(1, dt * 18));
   }
 }
 

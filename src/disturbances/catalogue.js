@@ -301,9 +301,8 @@ export const DISTURBANCES = {
       after(4.6, () => say('disturbance.knocks'));
     },
     () => {
-      const m = rooms[4].pilotLights.map((s) => s.color.getHex());
       during(5, (t, dt, e) =>
-        rooms[4].pilotLights.forEach((s, i) => s.color.setHex(e || t > 4.6 ? m[i] : 0xff2010)),
+        rooms[4].pilotLights.forEach((s) => s.color.setHex(e || t > 4.6 ? s.userData.hex : 0xff2010)),
       );
       tone(880, 880, 0.18, 0.12, 'square', 0.2, 0.6);
       tone(880, 880, 0.18, 0.12, 'square', 0.2, 0.6, 0.4);

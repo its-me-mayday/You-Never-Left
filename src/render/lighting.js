@@ -160,6 +160,11 @@ function colourSwitches() {
   const next = switches[game.lightsDone + 1];
   if (next && player.room === game.lightsDone + 1)
     next.led.material.color.setRGB(1, 0.18 + 0.1 * wave(5), 0.1);
+  switches.forEach((lamp, room) => {
+    if (!lamp) return;
+    const level = room === game.lightsDone + 1 ? 0.55 + 0.25 * wave(5) : 0.3;
+    lamp.halo.material.color.copy(lamp.led.material.color).multiplyScalar(level);
+  });
 }
 
 function colourNeon() {

@@ -26,7 +26,7 @@ function buildPumps() {
     const t = addMesh(r.g, new THREE.CylinderGeometry(0.38, 0.38, 1.1, 20), materials.teal, x, 0.8, 6.1);
     (r.tanks = r.tanks || []).push(t);
     addMesh(r.g, new THREE.CylinderGeometry(0.12, 0.12, 1.3, 12), materials.rust, x, 1.9, 6.1);
-    addMesh(
+    const wheel = addMesh(
       r.g,
       new THREE.TorusGeometry(0.17, 0.025, 8, 20),
       phong({
@@ -36,6 +36,10 @@ function buildPumps() {
       1.5,
       5.68,
     );
+    for (const turn of [0, PI / 2]) {
+      addMesh(wheel, new THREE.BoxGeometry(0.33, 0.022, 0.016), wheel.material, 0, 0, 0).rotation.z = turn;
+    }
+    (r.wheels = r.wheels || []).push(wheel);
   }
   for (const z of [1, 2.2, 3.4]) {
     addMesh(r.g, new THREE.CylinderGeometry(0.05, 0.05, 3.3, 10), materials.rust, 6.2, 1.65, 0.4 + z * 0.05);
@@ -47,6 +51,8 @@ function buildPumps() {
   r.g.add(cage);
   addMesh(cage, new THREE.TorusGeometry(0.62, 0.05, 8, 32), materials.dark, 0, 0, 0);
   fan = new THREE.Group();
+  /** 1 is its normal speed. */
+  fan.power = 1;
   cage.add(fan);
   for (let i = 0; i < 4; i++) {
     const b = addMesh(fan, new THREE.BoxGeometry(0.24, 0.56, 0.03), materials.dark, 0, 0, 0);
@@ -80,11 +86,16 @@ function furnishPumpRoom() {
       0.43,
       false,
     );
+    m.userData.hex = m.color.getHex();
     r.pilotLights.push(m);
   }
+  r.needles = [];
   for (const x of [8.75, 9.4]) {
     addCylinder(4, 0.13, 0.13, 0.03, materials.white, x, 1.1, 0.43, 'z', false);
-    b(x - 0.005, 1.1, 0.445, x + 0.005, 1.2, 0.45, materials.red);
+    const needle = b(x - 0.005, 1.1, 0.445, x + 0.005, 1.2, 0.45, materials.red);
+    needle.geometry.translate(0, 0.05, 0);
+    needle.position.y = 1.1;
+    r.needles.push(needle);
   }
   addSign(4, 'danger', 0.5, 0.34, 8.05, 1.7, 0.155, 0, '#e8b828', '#14100a');
   for (let i = 0; i < 24; i++) {

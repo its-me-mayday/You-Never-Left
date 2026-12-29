@@ -66,6 +66,13 @@ export default {
     pickUp: 'Pick up',
     buyDrink: 'Get a drink',
     examine: 'Examine',
+    touch: 'Touch',
+    lift: 'Lift the paper',
+    knock: 'Knock on the glass',
+    push: 'Push',
+    open: 'Open a locker',
+    openTap: 'Turn on the water',
+    listen: 'Put your ear to it',
     speak: 'Speak into the phone',
   },
   objective: {
@@ -181,6 +188,11 @@ export default {
     curtain: 'A plastic curtain. On the other side someone is holding their breath. It is you.',
     block: 'The starting block for lane 3. There are two footprints. They are your size.',
     fan: 'The fan is spinning. It has been unplugged since 1997.',
+    tap: 'There is still water. You cannot see through it.',
+    shower: 'The handle is warm. Someone has just finished.',
+    water: 'Something moves below the edge. The water is shallow here.',
+    waterGone: 'The water is gone. Ten fingers have left marks on the edge.',
+    panel: 'The gauges read 70 a minute. Now 90.',
     pump: 'The pump is off. It has the rhythm of someone asleep.',
   },
   intro: {
@@ -416,6 +428,7 @@ export default {
     caretaker: 'the caretaker is wanted in the pool the caretaker is wanted in the pool',
   },
   sign: {
+    lights: 'LIGHTS',
     poolTitle: 'NETTUNO',
     pool1: 'NO RUNNING',
     pool2: 'NO STOPPING',

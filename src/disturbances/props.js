@@ -43,8 +43,10 @@ const palmMaterial = new THREE.MeshBasicMaterial({
   depthWrite: false,
   fog: false,
 });
+/** The first ten are for the disturbances, the others for what the player touches. */
+export const FIRST_TOUCHED_PALM = 10;
 export const palmPrints = [];
-for (let i = 0; i < 10; i++) {
+for (let i = 0; i < 20; i++) {
   const m = addMesh(scene, new THREE.PlaneGeometry(0.16, 0.2), palmMaterial, 0, -9, 0, false);
   palmPrints.push(m);
 }

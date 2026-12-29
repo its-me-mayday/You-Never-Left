@@ -14,6 +14,7 @@ import { Recorder } from '../domain/replay.js';
 import { Crossing, clarityAfter, repeatLine, resolveCrossing } from '../domain/room-rules.js';
 import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND, isLightOnAtStart, reflectionLag } from '../domain/rounds.js';
 import { repaintForRound } from '../graphics/print.js';
+import { releaseSwitch } from '../interactions/pull-switch.js';
 import { hangUpAtOnce } from '../phone/phone-call.js';
 import { effects } from '../render/post.js';
 import { hideCard, showCard } from '../ui/card.js';
@@ -173,6 +174,7 @@ function resetReflections() {
 export function beginRound(round, isFirst = false) {
   clearRoomEvents();
   leaveMachine();
+  releaseSwitch();
   hangUpAtOnce();
   resetReflections();
   Object.assign(game, {

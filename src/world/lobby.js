@@ -111,6 +111,7 @@ function buildLobby() {
   h2.position.y = 2.45;
   h2.rotation.z = 2.0;
   r.clock = h1;
+  r.clockHour = h2;
 }
 /** The changing room. */
 function furnishLobby() {
@@ -133,33 +134,35 @@ function furnishLobby() {
       shininess: 3,
     }),
   );
-  addPaper(0, 0.31, 0.42, -3.24, 1.63, 0.176, 0, POSTERS.hours, {
-    changes: 1,
-    tilt: -0.02,
-  });
-  addPaper(0, 0.29, 0.38, -2.9, 1.67, 0.176, 0, POSTERS.aquafit, {
-    folds: 0,
-    tilt: 0.03,
-  });
-  addPaper(0, 0.26, 0.38, -2.58, 1.66, 0.176, 0, POSTERS.trophy, {
-    folds: 0,
-    tilt: -0.03,
-  });
-  addPaper(0, 0.27, 0.19, -2.92, 1.36, 0.176, 0, POSTERS.passes, {
-    folds: 0,
-    tilt: -0.05,
-  });
-  addPaper(0, 0.21, 0.24, -2.58, 1.345, 0.176, 0, POSTERS.shifts, {
-    changes: 1,
-    tilt: 0.04,
-  });
-  addPaper(0, 0.36, 0.5, -0.85, 1.72, 0.152, 0, POSTERS.calendar, {
+  r.board = [
+    addPaper(0, 0.31, 0.42, -3.24, 1.63, 0.176, 0, POSTERS.hours, {
+      changes: 1,
+      tilt: -0.02,
+    }),
+    addPaper(0, 0.29, 0.38, -2.9, 1.67, 0.176, 0, POSTERS.aquafit, {
+      folds: 0,
+      tilt: 0.03,
+    }),
+    addPaper(0, 0.26, 0.38, -2.58, 1.66, 0.176, 0, POSTERS.trophy, {
+      folds: 0,
+      tilt: -0.03,
+    }),
+    addPaper(0, 0.27, 0.19, -2.92, 1.36, 0.176, 0, POSTERS.passes, {
+      folds: 0,
+      tilt: -0.05,
+    }),
+    addPaper(0, 0.21, 0.24, -2.58, 1.345, 0.176, 0, POSTERS.shifts, {
+      changes: 1,
+      tilt: 0.04,
+    }),
+  ];
+  r.calendar = addPaper(0, 0.36, 0.5, -0.85, 1.72, 0.152, 0, POSTERS.calendar, {
     changes: 1,
     folds: 0,
     tilt: 0,
     curl: 0.02,
   });
-  addPaper(0, 0.29, 0.4, 0.38, 1.72, 0.152, 0, POSTERS.cat, {
+  r.cat = addPaper(0, 0.29, 0.4, 0.38, 1.72, 0.152, 0, POSTERS.cat, {
     changes: 1,
     tape: 1,
     tilt: 0.05,

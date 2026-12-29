@@ -9,10 +9,12 @@ import { ROOM } from '../domain/building.js';
 import { EVIDENCE } from '../domain/evidence.js';
 import { phoneDialogue } from '../domain/phone-dialogue.js';
 import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND } from '../domain/rounds.js';
+import { isReacting } from '../interactions/kit.js';
+import { pullSwitch } from '../interactions/pull-switch.js';
+import { REACTIONS } from '../interactions/reactions.js';
 import { answerPhone } from '../phone/phone-call.js';
 import { say } from '../ui/messages.js';
 import { buyDrink } from '../vending/machine.js';
-import { flipSwitch } from '../world/controls.js';
 import { switches } from '../world/switches.js';
 import { leaveBuilding, sitInBooth } from './endings.js';
 import { collectEvidence, evidenceAt, isEvidenceVisible } from './evidence-search.js';
@@ -66,7 +68,7 @@ function useSwitch() {
   if (distanceTo(x, z) >= 1.6 || isOutOfReach) return null;
   return offer(game.round === DARK_ROUND ? 'lightOn' : 'lightOff', () => {
     hideDouble();
-    flipSwitch(room);
+    pullSwitch(room);
   });
 }
 
@@ -81,11 +83,12 @@ const getDrink = () =>
 
 function examine() {
   if (game.sayLeft >= 1.2 || game.isPinned) return null;
-  const text = findExaminable();
-  if (!text) return null;
-  return offer('examine', () => {
+  const found = findExaminable();
+  if (!found) return null;
+  return offer(found.label, () => {
     clack(0.12);
-    say(text, 4, false);
+    say(found.text, 4, false);
+    if (found.reaction && !isReacting()) REACTIONS[found.reaction]();
   });
 }
 

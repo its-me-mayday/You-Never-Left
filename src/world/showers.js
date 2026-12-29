@@ -7,7 +7,8 @@ import { addCylinder, addNeonTube } from './lamps.js';
 import { addBox, addMesh } from './primitives.js';
 
 /** The showers. */
-let curtain;
+/** The curtain of the last shower; it has enough points to take the shape of what is behind it. */
+export let curtain;
 export const showerHeads = [];
 function buildShowers() {
   const r = rooms[2];
@@ -23,7 +24,7 @@ function buildShowers() {
     const d = addMesh(r.g, new THREE.CircleGeometry(0.1, 20), materials.dark, -13.3, 0.006, z, false);
     d.rotation.x = -PI / 2;
   }
-  const cg = new THREE.PlaneGeometry(1.5, 1.9, 40, 1);
+  const cg = new THREE.PlaneGeometry(1.5, 1.9, 48, 36);
   for (let i = 0; i < cg.attributes.position.count; i++) {
     cg.attributes.position.setZ(i, Math.sin(cg.attributes.position.getX(i) * 26) * 0.04);
   }

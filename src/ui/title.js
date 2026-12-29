@@ -8,6 +8,7 @@ import { stopDisturbances } from '../disturbances/kit.js';
 import { ROOM } from '../domain/building.js';
 import { endingsSeen, loadNight } from '../game/progress.js';
 import { t, translator } from '../i18n/index.js';
+import { releaseSwitch } from '../interactions/pull-switch.js';
 import { hangUpAtOnce } from '../phone/phone-call.js';
 import { sky, water } from '../render/reflections.js';
 import { leaveMachine } from '../vending/machine.js';
@@ -21,6 +22,7 @@ export function setTitleScene() {
   game.paintedRound = 1;
   $('call').classList.remove('vending', 'phone');
   leaveMachine();
+  releaseSwitch();
   hangUpAtOnce();
   game.clarity = 1;
   game.round = 1;
