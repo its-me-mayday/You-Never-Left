@@ -4,28 +4,8 @@ import { EVIDENCE } from '../domain/evidence.js';
 import { paintedTexture } from '../graphics/print.js';
 import { tLines } from '../i18n/index.js';
 import { scene } from '../render/renderer.js';
-import { makeTexture } from '../render/textures.js';
 import { addMesh } from './primitives.js';
 
-export function glowTexture() {
-  return (
-    glowTexture.t ||
-    (glowTexture.t = makeTexture(32, 32, (g) => {
-      g.fillStyle = '#000';
-      g.fillRect(0, 0, 32, 32);
-      const q = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-      q.addColorStop(0, '#fff');
-      q.addColorStop(0.15, '#c8e8a0');
-      q.addColorStop(0.3, '#182010');
-      q.addColorStop(1, '#000');
-      g.fillStyle = q;
-      g.fillRect(0, 0, 32, 32);
-      g.fillStyle = '#dff';
-      g.fillRect(15, 2, 2, 28);
-      g.fillRect(2, 15, 28, 2);
-    }))
-  );
-}
 /** Width, height and depth of each model, in metres. */
 const SIZES = {
   timecard: [0.2, 0.3, 0.01],
@@ -38,7 +18,7 @@ const SIZES = {
   key: [0.1, 0.26, 0.02],
 };
 
-/** For each piece of evidence, its model and the glint that shows where it is. */
+/** For each piece of evidence, its model. */
 export const evidenceProps = EVIDENCE.map(({ id }) => {
   const g = new THREE.Group();
   const [w, h, d] = SIZES[id];
@@ -138,20 +118,5 @@ export const evidenceProps = EVIDENCE.map(({ id }) => {
     });
     addMesh(g, new THREE.BoxGeometry(w, h, d), [e, e, e, e, m, id === 'polaroid' ? e : m], 0, 0, 0, false);
   }
-  const glint = addMesh(
-    scene,
-    new THREE.PlaneGeometry(0.5, 0.5),
-    new THREE.MeshBasicMaterial({
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      fog: false,
-      map: glowTexture(),
-    }),
-    0,
-    0,
-    0,
-    false,
-  );
-  return { model: g, glint };
+  return g;
 });

@@ -8,11 +8,15 @@ import { DISTURBANCES } from './disturbances/catalogue.js';
 import { runDisturbance } from './disturbances/director.js';
 import { ROOM_PATHS } from './domain/building.js';
 import { EVIDENCE } from './domain/evidence.js';
+import { HIDING_PLACES } from './domain/hiding-places.js';
 import { findAction } from './game/actions.js';
-import { closeDocument, collectEvidence, evidenceAt } from './game/evidence-search.js';
+import { equipment, useItem } from './game/calm.js';
+import { closeDocument, collectEvidence } from './game/evidence-search.js';
 import { canStandAt, keys } from './game/movement.js';
-import { evidenceBook, lostSelves, memory } from './game/progress.js';
+import { evidenceBook, hiding, lostSelves, memory } from './game/progress.js';
 import { beginRound, enterRoom } from './game/rounds.js';
+import { evidenceAt, placeOf } from './game/search.js';
+import { handLooksBack } from './hands/first-person.js';
 import { translator } from './i18n/index.js';
 import { isReacting } from './interactions/kit.js';
 import { TWISTS, forceTwist, pullSwitch } from './interactions/pull-switch.js';
@@ -21,12 +25,15 @@ import { phoneCall } from './phone/phone-call.js';
 import { drawFrame } from './render/draw.js';
 import { effects } from './render/post.js';
 import { camera, scene } from './render/renderer.js';
+import { SURREAL } from './surreal/director.js';
+import { movedDoorPlace } from './surreal/doors.js';
 import { pendingQuestion, pickOption, skipLine } from './ui/dialogue.js';
 import { forceOutcome } from './vending/machine.js';
 import { OUTCOME_IDS } from './vending/outcomes.js';
 import { vending } from './vending/steps.js';
 import { doors, rooms } from './world/building.js';
 import { flipSwitch } from './world/controls.js';
+import { stashes } from './world/stashes.js';
 import { switches } from './world/switches.js';
 
 export const debug = { isPaused: false };
@@ -75,6 +82,15 @@ export function exposeDebug(tick) {
       forceTwist,
       pullSwitch,
       settings,
+      stashes,
+      placeOf,
+      hiding,
+      HIDING_PLACES,
+      equipment,
+      useItem,
+      SURREAL,
+      movedDoorPlace,
+      handLooksBack,
       evidenceAt,
       camera,
       scene,

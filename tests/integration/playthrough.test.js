@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { startGame } from '../support/start.js';
 
 describe('a whole night, from the title to the street', () => {
@@ -64,5 +64,21 @@ describe('a whole night, from the title to the street', () => {
     me.enter(3);
     me.wait(1);
     expect(n.double.visible).toBe(true);
+  });
+});
+
+describe('a whole night without ever calming down', () => {
+  it('can still be finished', async () => {
+    vi.resetModules();
+    delete globalThis.neverLeft;
+    const { n, me } = await startGame();
+    me.isCalm = false;
+    me.begin();
+    for (const round of [1, 2, 3, 4]) {
+      n.game.anxiety = 1;
+      me.playRound(round % 3);
+      expect(n.evidenceBook.count).toBe(round * 2);
+    }
+    expect(n.game).toMatchObject({ round: 5, anxiety: 0, mode: 'play' });
   });
 });

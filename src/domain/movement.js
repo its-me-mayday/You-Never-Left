@@ -1,4 +1,4 @@
-import { hypot } from './math.js';
+import { hypot, lerp } from './math.js';
 import { DARK_ROUND } from './rounds.js';
 
 const WALK = 2;
@@ -22,4 +22,16 @@ export function walkVelocity({ x, z, isRunning, isStick }, { yaw, round }) {
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
   return [(x * cos + z * sin) * speed, (z * cos - x * sin) * speed];
+}
+
+const SPEEDING_UP = 7;
+const SLOWING_DOWN = 11;
+
+/** Nobody starts or stops in an instant: the velocity follows what is asked for. */
+export function followVelocity([x, z], [wantedX, wantedZ], dt) {
+  const isAlmostStill = hypot(x, z) < 0.03 && !wantedX && !wantedZ;
+  if (isAlmostStill) return [0, 0];
+  const isStopping = hypot(wantedX, wantedZ) < hypot(x, z);
+  const k = 1 - Math.exp(-dt * (isStopping ? SLOWING_DOWN : SPEEDING_UP));
+  return [lerp(x, wantedX, k), lerp(z, wantedZ, k)];
 }

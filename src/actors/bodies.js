@@ -3,7 +3,7 @@ import { PI } from '../core/random.js';
 import { game, player, view } from '../core/state.js';
 import { ROOM } from '../domain/building.js';
 import { angleDelta, headingTo, hypot, lerp } from '../domain/math.js';
-import { DRAINED_ROUND } from '../domain/rounds.js';
+import { DARK_ROUND, DRAINED_ROUND } from '../domain/rounds.js';
 import { canSee } from '../game/situation.js';
 import { holdHandset, isHandsetInHand } from '../phone/phone-call.js';
 import { animateHuman, playerBody, shadow } from './human.js';
@@ -29,6 +29,7 @@ export function animateBodies(dt) {
   animateReflectedBody(dt);
   animateShadow(dt);
   animateCaretaker(dt);
+  figures.forEach((figure, i) => figure.visible && letBreathe(figure, i));
   if (view.underwater) figures.forEach((figure) => (figure.head.rotation.x = -0.4));
 }
 
@@ -68,9 +69,25 @@ function animateShadow(dt) {
   animateHuman(shadow, dt, Math.min(speed, 2), { arm: shadow.on === 2 ? pose.arm * 0.6 : 0 });
 }
 
+/**
+ * Even those who stand still breathe and sway. In the dark round they stop when they are
+ * watched, and that is how one knows.
+ */
+function letBreathe(figure, i) {
+  const { x, y, z } = figure.position;
+  const isFrozen = game.round === DARK_ROUND && y === 0 && canSee(x, 1.2, z, 0.5);
+  figure.sway = lerp(figure.sway ?? 0, isFrozen ? 0 : 1, 0.05);
+  const phase = view.clock + i * 1.7;
+  figure.rotation.z = Math.sin(phase * 0.55) * 0.014 * figure.sway;
+  figure.rotation.x = Math.sin(phase * 0.41) * 0.01 * figure.sway;
+  const chest = 1 + Math.sin(phase * 1.35) * 0.0035 * figure.sway;
+  figure.c.scale.set(1, chest, chest);
+}
+
 /** He turns towards the player, but only when nobody is looking. */
 function animateCaretaker(dt) {
   if (!caretaker.visible) return;
+  letBreathe(caretaker, 0);
   const { x, z } = caretaker.position;
   if (canSee(x, 1.4, z, 0.75)) return;
   const wanted = headingTo(x, z, player.x, player.z);

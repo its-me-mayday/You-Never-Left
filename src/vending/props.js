@@ -75,7 +75,7 @@ const gripBounds = [
   [-0.1, -0.195, -0.08],
   [0.045, 0.05, 0.055],
 ];
-const gripGeometry = sculpt(gripDistance(1), ...gripBounds, 0.0042 * DETAIL, 2);
+export const gripGeometry = sculpt(gripDistance(1), ...gripBounds, 0.0042 * DETAIL, 2);
 const pointGeometry = sculpt(gripDistance(1, 1), ...gripBounds, 0.0042 * DETAIL, 2);
 export function addSleeve(p, s) {
   const br = new THREE.Group();

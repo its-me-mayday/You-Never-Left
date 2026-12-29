@@ -3,6 +3,7 @@ import { $ } from '../core/dom.js';
 import { settings } from '../core/settings.js';
 import { input, isMode, player } from '../core/state.js';
 import { clamp, hypot } from '../domain/math.js';
+import { ITEMS, useItem } from '../game/calm.js';
 import { closeDocument } from '../game/evidence-search.js';
 import { keys } from '../game/movement.js';
 import { performAction } from './action-button.js';
@@ -42,6 +43,7 @@ function onKeyDown(event) {
     return;
   }
   if (repeat) return;
+  if (DIGITS.includes(code)) useItem(ITEMS[DIGITS.indexOf(code)]);
   if (code === 'KeyF') toggleFullscreen();
   if (code === 'KeyP') {
     if (isMode('menu')) resumeGame();

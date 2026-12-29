@@ -26,9 +26,6 @@ export function resolveCrossing({ to, lightsDone, hasLeftEvidence }) {
   return isNextRoom ? Crossing.ENTER : Crossing.PHONE;
 }
 
-/** Each repetition makes the room a little less clear, down to a limit. */
-export const clarityAfter = (repeats) => Math.max(0.3, 1 - repeats * 0.2);
-
 const REPEAT_LINES = 4;
 
 export const repeatLine = (repeats) => `repeat.line${Math.min(repeats, REPEAT_LINES)}`;

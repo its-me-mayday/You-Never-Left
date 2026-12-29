@@ -5,8 +5,28 @@ import { random } from '../core/random.js';
 import { game } from '../core/state.js';
 import { clamp } from '../domain/math.js';
 import { scene } from '../render/renderer.js';
+import { makeTexture } from '../render/textures.js';
 import { rooms } from '../world/building.js';
-import { glowTexture } from '../world/evidence-props.js';
+
+function glowTexture() {
+  return (
+    glowTexture.t ||
+    (glowTexture.t = makeTexture(32, 32, (g) => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, 32, 32);
+      const q = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      q.addColorStop(0, '#fff');
+      q.addColorStop(0.15, '#c8e8a0');
+      q.addColorStop(0.3, '#182010');
+      q.addColorStop(1, '#000');
+      g.fillStyle = q;
+      g.fillRect(0, 0, 32, 32);
+      g.fillStyle = '#dff';
+      g.fillRect(15, 2, 2, 28);
+      g.fillRect(2, 15, 28, 2);
+    }))
+  );
+}
 
 const sparks = new THREE.Points(
   new THREE.BufferGeometry(),

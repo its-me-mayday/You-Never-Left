@@ -4,11 +4,14 @@
  */
 import { hideDouble } from '../actors/double.js';
 import { clack } from '../audio/sounds.js';
-import { game, player } from '../core/state.js';
+import { game, player, worry } from '../core/state.js';
+import { SHOCK } from '../domain/anxiety.js';
 import { ROOM } from '../domain/building.js';
 import { EVIDENCE } from '../domain/evidence.js';
+import { HIDING_PLACES } from '../domain/hiding-places.js';
 import { phoneDialogue } from '../domain/phone-dialogue.js';
 import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND } from '../domain/rounds.js';
+import { reachFor } from '../hands/first-person.js';
 import { isReacting } from '../interactions/kit.js';
 import { pullSwitch } from '../interactions/pull-switch.js';
 import { REACTIONS } from '../interactions/reactions.js';
@@ -17,11 +20,12 @@ import { say } from '../ui/messages.js';
 import { buyDrink } from '../vending/machine.js';
 import { switches } from '../world/switches.js';
 import { leaveBuilding, sitInBooth } from './endings.js';
-import { collectEvidence, evidenceAt, isEvidenceVisible } from './evidence-search.js';
+import { collectEvidence, isEvidenceVisible } from './evidence-search.js';
 import { findExaminable } from './examinables.js';
 import { tryLockedDoor } from './opening.js';
 import { lostSelves, memory } from './progress.js';
 import { endRound } from './rounds.js';
+import { evidenceAt, findStash, openStash } from './search.js';
 import { canSee, distanceTo, isDoubleAhead } from './situation.js';
 
 const offer = (label, run) => ({ label: `action.${label}`, run });
@@ -30,7 +34,7 @@ function pickUpEvidence() {
   const index = EVIDENCE.findIndex((item, i) => {
     if (item.room !== player.room || !isEvidenceVisible(i)) return false;
     const [x, y, z] = evidenceAt(i);
-    return distanceTo(x, z) < 1.45 && Math.abs(y - player.y) < 2.1;
+    return distanceTo(x, z) < 1.75 && Math.abs(y - player.y) < 2.1 && canSee(x, y, z, 0.6);
   });
   return index < 0 ? null : offer('pickUp', () => collectEvidence(index));
 }
@@ -63,12 +67,22 @@ const stayInBooth = () =>
 function useSwitch() {
   const { room } = player;
   if (room === ROOM.LOBBY || room !== game.lightsDone + 1 || isDoubleAhead()) return null;
-  const { x, z } = switches[room].g.position;
+  const { x, y, z } = switches[room].g.position;
   const isOutOfReach = room === ROOM.POOL && game.round === DRAINED_ROUND && player.y >= -1.5;
-  if (distanceTo(x, z) >= 1.6 || isOutOfReach) return null;
+  if (distanceTo(x, z) >= 1.6 || isOutOfReach || !canSee(x, y, z, 0.8)) return null;
   return offer(game.round === DARK_ROUND ? 'lightOn' : 'lightOff', () => {
     hideDouble();
     pullSwitch(room);
+  });
+}
+
+function search() {
+  if (game.isPinned) return null;
+  const found = findStash();
+  if (!found) return null;
+  return offer(found.label, () => {
+    reachFor(HIDING_PLACES[found.index].at);
+    openStash(found.index);
   });
 }
 
@@ -88,7 +102,10 @@ function examine() {
   return offer(found.label, () => {
     clack(0.12);
     say(found.text, 4, false);
-    if (found.reaction && !isReacting()) REACTIONS[found.reaction]();
+    reachFor(found.at);
+    if (!found.reaction || isReacting()) return;
+    worry(SHOCK.touched);
+    REACTIONS[found.reaction]();
   });
 }
 
@@ -99,6 +116,7 @@ const RULES = [
   answer,
   stayInBooth,
   useSwitch,
+  search,
   getDrink,
   examine,
 ];

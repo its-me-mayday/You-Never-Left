@@ -123,7 +123,7 @@ export function drawFrame() {
   u.sat.value = effects.sat;
   u.neg.value = effects.neg;
   u.vig.value = game.round === 5 && !home ? 0.2 : 1 + game.fear * 0.35;
-  u.gr.value = 0.04 + game.fear * 0.03 + (1 - game.clarity) * 0.05;
+  u.gr.value = 0.04 + game.fear * 0.03 + game.anxiety * 0.05;
   u.as.value = camera.aspect;
   u.ret.value = settings.retro ? 1 : 0;
   renderer.setRenderTarget(null);

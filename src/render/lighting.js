@@ -11,7 +11,6 @@ import { rooms } from '../world/building.js';
 import { doorGlassMaterial } from '../world/doors.js';
 import { neonMaterials } from '../world/lamps.js';
 import { windowMaterials } from '../world/pool.js';
-import { beacon, switches } from '../world/switches.js';
 import { hemisphereLight, keyLight, roomLights, torch } from './lights.js';
 import { KEY_LIGHTS, PALETTES, WHITE } from './palettes.js';
 import { sky, water } from './reflections.js';
@@ -46,7 +45,6 @@ export function animateLights(dt) {
   setAmbientLight(dt);
   colourPool(dt);
   colourLobby();
-  colourSwitches();
   colourNeon();
   doorGlassMaterial.color.copy(keyLight.color).multiplyScalar(0.05 + 0.16 * game.glow[player.room]);
   rooms[ROOM.PUMPS].pilotLights.forEach((lamp, i) => (lamp.visible = wave(1.3 + i * 0.37) > -0.5));
@@ -135,8 +133,6 @@ function colourPool(dt) {
   poolLamps.color.setHex(POOL_LAMPS[round]).multiplyScalar(round === DRAINED_ROUND ? 0.5 : 1.5);
   lightShafts.color.setHex(SHAFTS[round]);
   lightShafts.opacity = 0.07 + 0.05 * (1 - game.glow[ROOM.POOL]);
-  beacon.visible = round === DRAINED_ROUND && game.lightsDone < ROOM.POOL && !isMode('home');
-  beacon.material.opacity = 0.48 + 0.16 * wave(3);
 }
 
 function colourLobby() {
@@ -155,18 +151,6 @@ function colourLobby() {
   night.color.setScalar(isWhite() ? 6 : 0.8);
 }
 
-/** The next light to deal with blinks red. */
-function colourSwitches() {
-  const next = switches[game.lightsDone + 1];
-  if (next && player.room === game.lightsDone + 1)
-    next.led.material.color.setRGB(1, 0.18 + 0.1 * wave(5), 0.1);
-  switches.forEach((lamp, room) => {
-    if (!lamp) return;
-    const level = room === game.lightsDone + 1 ? 0.55 + 0.25 * wave(5) : 0.3;
-    lamp.halo.material.color.copy(lamp.led.material.color).multiplyScalar(level);
-  });
-}
-
 function colourNeon() {
   neonMaterials.forEach((tubes, room) =>
     tubes.forEach((tube, i) => {
@@ -180,12 +164,12 @@ function colourNeon() {
   );
 }
 
-/** Carried a little to the right and behind the eyes; stronger where it is dark. */
+/** In the left hand, a little in front of the eyes; stronger where it is dark. */
 export function animateTorch() {
   const { yaw, pitch } = player;
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
   const eyes = player.y + EYE_HEIGHT;
-  torch.position.set(player.x + cos * 0.3 - sin * 0.5, eyes - 0.28, player.z - sin * 0.3 - cos * 0.5);
+  torch.position.set(player.x - cos * 0.24 - sin * 0.5, eyes - 0.28, player.z + sin * 0.24 - cos * 0.5);
   torch.target.position.set(
     player.x - sin * Math.cos(pitch) * 8,
     eyes + Math.sin(pitch) * 8,

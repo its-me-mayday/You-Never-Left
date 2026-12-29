@@ -1,6 +1,7 @@
 /** Decides when something disturbing happens, and which one, without repeating itself. */
 import { random } from '../core/random.js';
-import { after, game, isMode, view } from '../core/state.js';
+import { after, game, isMode, view, worry } from '../core/state.js';
+import { SHOCK } from '../domain/anxiety.js';
 import { ROOM, isInsideBasin } from '../domain/building.js';
 import { DARK_ROUND } from '../domain/rounds.js';
 import { ShuffleBag } from '../domain/shuffle-bag.js';
@@ -15,8 +16,10 @@ const LAST_WITH_DISTURBANCES = DARK_ROUND;
 
 const bags = Object.values(DISTURBANCES).map((list) => new ShuffleBag(list, { random }));
 
-export const runDisturbance = (room, index) =>
+export function runDisturbance(room, index) {
+  worry(SHOCK.disturbance);
   (index === undefined ? bags[room].draw() : DISTURBANCES[room][index])();
+}
 
 /** Rooms that have started over are busier. */
 export function scheduleDisturbances(room, repeats) {

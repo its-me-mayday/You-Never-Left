@@ -11,7 +11,7 @@ import { fadeToBlack, say } from '../ui/messages.js';
 import { enterFullscreen, lockPointer } from '../ui/pointer.js';
 import { goToTitle } from '../ui/title.js';
 import { rooms } from '../world/building.js';
-import { evidenceBook, loadNight, saveEvidence, saveNight } from './progress.js';
+import { evidenceBook, hiding, loadNight, saveEvidence, saveNight } from './progress.js';
 import { beginRound } from './rounds.js';
 
 const INTRO = ['intro.lastNight', 'intro.lastRound'];
@@ -32,11 +32,13 @@ export function startGame(night) {
     recordings: night?.recordings ?? {},
     repeats: night?.repeats ?? 0,
   });
+  game.anxiety = 0;
   fadeToBlack(1);
   setMood(1);
   if (night) resumeNight(night);
   else {
     evidenceBook.reset();
+    hiding.renew();
     saveEvidence();
     saveNight(null);
     startDialogue(INTRO, beginAtSealedDoor);

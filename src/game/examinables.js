@@ -42,7 +42,7 @@ const EXAMINABLES = [
   [ROOM.LOBBY, [-1.5, 1.3, 6.8], 'push', streetDoor, 'streetDoor'],
   [ROOM.CHANGING, [-8.8, 1.5, 6.8], 'examine', () => `examine.mirror${game.round}`, 'mirror'],
   [ROOM.CHANGING, [-9.65, 0.95, 6.65], 'openTap', () => 'examine.tap', 'tap'],
-  [ROOM.CHANGING, [-8, 1.3, 2.9], 'open', () => 'examine.lockers', 'lockers'],
+  [ROOM.CHANGING, [-8, 1.3, 2.9], 'examine', () => 'examine.lockers', 'lockers'],
   [ROOM.SHOWERS, [-12.7, 1.3, -7.2], 'touch', () => 'examine.curtain', 'curtain'],
   [ROOM.SHOWERS, [-13.7, 1.15, -4], 'openTap', () => 'examine.shower', 'shower'],
   [ROOM.POOL, [10.4, 0.5, -9], 'examine', () => 'examine.block', 'block'],
@@ -67,7 +67,12 @@ export function findExaminable() {
     const message = text();
     if (!message) continue;
     bestAlignment = alignment;
-    best = { label, text: message, reaction: game.round < LAST_ROUND ? reaction : undefined };
+    best = {
+      label,
+      at: [x, y + floor, z],
+      text: message,
+      reaction: game.round < LAST_ROUND ? reaction : undefined,
+    };
   }
   return best;
 }

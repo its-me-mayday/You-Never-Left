@@ -2,7 +2,8 @@
 import { double } from '../actors/human.js';
 import { figures } from '../actors/statues.js';
 import { slam, spatial, step, sting } from '../audio/sounds.js';
-import { game, player } from '../core/state.js';
+import { game, player, worry } from '../core/state.js';
+import { SHOCK } from '../domain/anxiety.js';
 import { DARK_ROUND } from '../domain/rounds.js';
 import { stepStalker } from '../domain/stalkers.js';
 import { glitch, say } from '../ui/messages.js';
@@ -52,5 +53,6 @@ function vanish(figure) {
   glitch(0.7, 1);
   sting(0.45);
   slam(0.7);
+  worry(SHOCK.caught);
   say('round.caught', 3);
 }

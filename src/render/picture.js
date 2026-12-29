@@ -12,8 +12,9 @@ const MAX_GHOSTING = 0.88;
 const move = (name, target, k) => (effects[name] = lerp(effects[name], target, Math.min(1, k)));
 
 export function animatePicture(dt) {
-  const { fear, clarity, round } = game;
-  const confusion = 1 - clarity;
+  const { fear, anxiety, round } = game;
+  // Up to here it can be kept under control, and the picture is almost clean.
+  const confusion = Math.max(0, anxiety - 0.3);
   const strength = settings.effects ? 1 : REDUCED;
   const isDrained = round === DRAINED_ROUND;
   const isWhite = round === LAST_ROUND;
@@ -23,6 +24,6 @@ export function animatePicture(dt) {
   move('flash', view.brightness || (isWhite && !isMode('home') ? 0.12 : 0), dt * (view.brightness ? 0.8 : 2));
   move('mem', settings.effects ? Math.min(MAX_GHOSTING, ghosting) : 0, dt);
   move('under', view.underwater, dt * 6);
-  move('sat', isWhite ? 0.15 : 0.35 + 0.83 * clarity, dt * 2);
+  move('sat', isWhite ? 0.15 : 1.18 - 0.6 * confusion, dt * 2);
   effects.neg = Math.max(0, effects.neg - dt * 6);
 }

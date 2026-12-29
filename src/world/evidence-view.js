@@ -2,7 +2,9 @@
 import { PI } from '../core/random.js';
 import { game, player, view } from '../core/state.js';
 import { EVIDENCE } from '../domain/evidence.js';
-import { evidenceAt, isEvidenceVisible } from '../game/evidence-search.js';
+import { HIDING_PLACES } from '../domain/hiding-places.js';
+import { isEvidenceVisible } from '../game/evidence-search.js';
+import { placeOf } from '../game/search.js';
 import { camera, vec } from '../render/renderer.js';
 import { evidenceProps } from './evidence-props.js';
 
@@ -12,29 +14,32 @@ const setOnTop = (model, isOnTop) =>
     [mesh.material].flat().forEach((material) => (material.depthTest = !isOnTop));
   });
 
+/** What fits in a drain. */
+const DRAIN_SCALE = 0.75;
+
 export function animateEvidence() {
-  evidenceProps.forEach(({ model, glint }, index) => {
+  evidenceProps.forEach((model, index) => {
     const isOpen = game.openEvidence === index;
     const isLying = !isOpen && isEvidenceVisible(index) && EVIDENCE[index].room === player.room;
     model.visible = isOpen || isLying;
-    glint.visible = isLying;
     if (model.visible) setOnTop(model, isOpen);
     if (isOpen) holdInFront(model);
-    if (isLying) layDown(model, glint, index);
+    if (isLying) layDown(model, index);
   });
 }
 
 function holdInFront(model) {
   const distance = innerWidth < innerHeight ? 0.85 : 0.6;
+  model.scale.setScalar(1);
   model.position.copy(vec(0, 0.075, -distance).applyEuler(camera.rotation)).add(camera.position);
   model.rotation.set(0.12, player.yaw + Math.sin(view.clock * 1.1) * 0.75, 0);
 }
 
-function layDown(model, glint, index) {
-  const [x, y, z] = evidenceAt(index);
-  model.position.set(x, y + 0.012, z);
-  model.rotation.set(-PI / 2, 0, index * 1.3);
-  glint.position.set(x, y + 0.12, z);
-  glint.quaternion.copy(camera.quaternion);
-  glint.scale.setScalar(0.35 + 0.65 * Math.max(0, Math.sin(view.clock * 2.4 + index)) ** 6);
+function layDown(model, index) {
+  const { at, stands, turn = 0, kind } = HIDING_PLACES[placeOf(index)];
+  model.position.set(at[0], at[1], at[2]);
+  // Leaning back a little, or flat.
+  if (stands) model.rotation.set(0, turn, 0);
+  else model.rotation.set(-PI / 2, 0, index * 1.3);
+  model.scale.setScalar(kind === 'drain' ? DRAIN_SCALE : 1);
 }

@@ -8,6 +8,7 @@ import { doors } from './building.js';
 import { lockers } from './changing-room.js';
 import { laneRopes } from './pool.js';
 import { fan } from './pump-room.js';
+import { animateStashes } from './stashes.js';
 import { switches } from './switches.js';
 import { drops } from './traces.js';
 
@@ -18,6 +19,7 @@ export function animateFixtures(dt) {
   animateDoors(dt);
   animateLockers(dt);
   animateLevers(dt);
+  animateStashes(dt);
   fan.rotation.z += dt * FAN_SPEED[game.round] * fan.power;
   animateDrops(dt);
   // In the third round the water is up on the ceiling, and the ropes are too.

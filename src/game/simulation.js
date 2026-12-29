@@ -10,6 +10,7 @@ import { fadeSpeech } from '../ui/messages.js';
 import { findAction } from './actions.js';
 import { speakToDouble, updateTurning } from './endings.js';
 import { crossDoors, remember, walk } from './movement.js';
+import { updateUnease } from './unease.js';
 import { updateFigures } from './watchers.js';
 
 const RING_EVERY = 2.6;
@@ -36,8 +37,9 @@ function simulateWalk(dt, moved) {
   if (!isMode('play')) return;
   const isWatchingSomeone = updateFigures(dt);
   remember(dt, moved, isWatchingSomeone);
+  updateUnease(dt, isWatchingSomeone);
   game.fearTarget = fearLevel({
-    clarity: game.clarity,
+    anxiety: game.anxiety,
     isWatchingSomeone,
     round: game.round,
     light: game.glow[player.room],

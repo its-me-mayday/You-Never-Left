@@ -117,7 +117,7 @@ function leak(s) {
 
 /** Prints of fingers that are not the player's, all around the plate. */
 function fingers(s) {
-  const turn = s.ry;
+  const turn = s.g.rotation.y;
   const places = [
     [-0.27, 0.12],
     [0.28, -0.06],
@@ -198,6 +198,8 @@ export function pullSwitch(room) {
     hasFlipped: false,
   };
 }
+
+export const isPulling = () => pull !== null;
 
 /** Lets go at once, when the room or the game changes. */
 export function releaseSwitch() {

@@ -1,14 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
+import {
+  RESTLESS_LEVEL,
+  anxietyBars,
+  anxietyRate,
+  changeAnxiety,
+  restlessPause,
+} from '../../src/domain/anxiety.js';
 import { ROOM } from '../../src/domain/building.js';
 import { spellDuration } from '../../src/domain/duration.js';
-import { EVIDENCE, EvidenceBook, evidencePosition } from '../../src/domain/evidence.js';
+import { Equipment, SIPS, SIP_RELIEF, TAPE_RELIEF, TAPE_SECONDS } from '../../src/domain/equipment.js';
+import { EVIDENCE, EvidenceBook } from '../../src/domain/evidence.js';
 import { fearLevel } from '../../src/domain/fear.js';
 import { addToTotals, emptyTotals, Habits, longestStop, longestStopsIn } from '../../src/domain/habits.js';
+import { HIDING_PLACES, hideEvidence, isValidHiding } from '../../src/domain/hiding-places.js';
+import { throughPoints } from '../../src/domain/math.js';
 import { Mode, ModeMachine } from '../../src/domain/mode-machine.js';
+import { followVelocity } from '../../src/domain/movement.js';
 import * as objective from '../../src/domain/objective.js';
 import { GREETINGS, phoneDialogue, SWIMMERS } from '../../src/domain/phone-dialogue.js';
 import { endingTexts, Ending, rate, reportRows } from '../../src/domain/report.js';
-import { clarityAfter, Crossing, repeatLine, resolveCrossing } from '../../src/domain/room-rules.js';
+import { Crossing, repeatLine, resolveCrossing } from '../../src/domain/room-rules.js';
+import { seededRandom } from '../../src/domain/rng.js';
 import { isLightOnAtStart, LAST_ROUND, reflectionLag, roundCard } from '../../src/domain/rounds.js';
 import { translator } from '../../src/i18n/index.js';
 
@@ -42,11 +54,27 @@ describe('evidence', () => {
     expect([book.isLyingAround(nametag, 2), book.isLyingAround(nametag, 3)]).toEqual([false, true]);
   });
 
-  it('may be on the bottom of the empty pool', () => {
-    const watch = EVIDENCE.find((e) => e.id === 'watch');
-    expect(evidencePosition(watch, true)).toBe(watch.drainedAt);
-    expect(evidencePosition(watch, false)).toBe(watch.at);
-    expect(evidencePosition(EVIDENCE[0], true)).toBe(EVIDENCE[0].at);
+  it('is hidden somewhere else every night, one thing in each place, always in its own room', () => {
+    const nights = Array.from({ length: 40 }, (_, seed) => hideEvidence(seededRandom((seed + 1) * 7919191)));
+    for (const hiding of nights) {
+      expect(isValidHiding(JSON.parse(JSON.stringify(hiding)))).toBe(true);
+      expect(new Set(hiding.dry).size).toBe(EVIDENCE.length);
+      hiding.dry.forEach((place, i) => {
+        expect(HIDING_PLACES[place].room).toBe(EVIDENCE[i].room);
+        expect(HIDING_PLACES[place].isInBasin).toBeFalsy();
+      });
+      const sunk = EVIDENCE.findIndex((e) => e.sinks);
+      expect(HIDING_PLACES[hiding.basin[sunk]].isInBasin).toBe(true);
+      expect(hiding.basin.filter((place) => place !== null)).toHaveLength(1);
+    }
+    expect(new Set(nights.map(({ dry }) => dry[0])).size).toBeGreaterThan(4);
+  });
+
+  it('does not trust a hiding from another version', () => {
+    const good = hideEvidence(seededRandom(3));
+    expect(isValidHiding(null)).toBe(false);
+    expect(isValidHiding({ dry: good.dry })).toBe(false);
+    expect(isValidHiding({ ...good, dry: good.dry.map(() => 99) })).toBe(false);
   });
 });
 
@@ -80,10 +108,7 @@ describe('going through a door', () => {
     expect(book.isComplete).toBe(true);
   });
 
-  it('clouds the mind a little more each time, up to a point', () => {
-    expect([1, 2, 3, 4, 9].map(clarityAfter)).toEqual(
-      [0.8, 0.6, 0.4, 0.3, 0.3].map((n) => expect.closeTo(n)),
-    );
+  it('is commented on, up to a point', () => {
     expect([1, 4, 9].map(repeatLine)).toEqual(['repeat.line1', 'repeat.line4', 'repeat.line4']);
   });
 });
@@ -196,13 +221,13 @@ describe('habits', () => {
 });
 
 describe('fear', () => {
-  const calm = { clarity: 1, isWatchingSomeone: false, round: 1, light: 1 };
+  const calm = { anxiety: 0, isWatchingSomeone: false, round: 1, light: 1 };
   it('goes from nothing to its limit', () => {
     expect(fearLevel(calm)).toBe(0);
-    expect(fearLevel({ clarity: 0, isWatchingSomeone: true, round: 5, light: 0 })).toBe(1);
+    expect(fearLevel({ anxiety: 1, isWatchingSomeone: true, round: 5, light: 0 })).toBe(1);
   });
   it('grows with each reason', () => {
-    for (const reason of [{ clarity: 0.5 }, { isWatchingSomeone: true }, { round: 2 }, { light: 0 }]) {
+    for (const reason of [{ anxiety: 0.5 }, { isWatchingSomeone: true }, { round: 2 }, { light: 0 }]) {
       expect(fearLevel({ ...calm, ...reason })).toBeGreaterThan(0);
     }
   });
@@ -214,16 +239,12 @@ describe('the objective', () => {
     isSeated: false,
     round: 1,
     room: ROOM.CHANGING,
-    x: -9,
-    z: 4,
     lightsDone: 0,
     isEvidenceHere: false,
     isDoubleAhead: false,
-    isInBasin: false,
-    switchAt: [-11, 0],
     ...changes,
   });
-  const inPool = { room: ROOM.POOL, lightsDone: 2, x: -6, z: -2 };
+  const inPool = { room: ROOM.POOL, lightsDone: 2 };
 
   it.each([
     ['trySealedDoor', { phase: 'sealed' }],
@@ -243,46 +264,69 @@ describe('the objective', () => {
     ['goToPumps', { room: ROOM.POOL, lightsDone: 3 }],
     ['lightOnAndWatch', { round: 4 }],
     ['countSwimmers', { ...inPool, round: 4 }],
-    ['goDownIntoPool', { ...inPool, round: 3 }],
-    ['reachRedLight', { ...inPool, round: 3, isInBasin: true }],
+    ['findSwitch', { ...inPool, round: 3 }],
     ['follow', { ...inPool, round: 2, isDoubleAhead: true }],
     ['lightOff', {}],
   ])('is "%s" at the right time', (key, changes) => {
     expect(objective.describeObjective(now(changes))).toBe(`objective.${key}`);
     expect(translator.text(`objective.${key}`)).toBeTruthy();
   });
+});
 
-  it.each([
-    ['the street door', { phase: 'sealed' }, [-1.5, 6.8]],
-    ['the street door at the end', { phase: 'booth' }, [-1.5, 6.8]],
-    ['nothing while the phone rings', { phase: 'ring' }, null],
-    ['nothing behind the double', { isDoubleAhead: true }, null],
-    ['the switch', {}, [-11, 0]],
-    ['the shallow end of the empty pool', { ...inPool, round: 3 }, [-3.6, -9]],
-    ['the switch from inside the pool', { ...inPool, round: 3, x: 2, z: -9 }, [-11, 0]],
-    ['the next door', { lightsDone: 1 }, [-12, 0]],
-    ['the door home', { room: ROOM.PUMPS, lightsDone: 4 }, [4, expect.closeTo(5.2)]],
-    ['nothing from a room without that door', { room: ROOM.LOBBY, lightsDone: 2 }, null],
-  ])('points at %s', (_, changes, target) => {
-    expect(objective.objectiveTarget(now(changes))).toEqual(target);
+describe('anxiety', () => {
+  const calm = { round: 1, light: 1, isWatchingSomeone: false };
+  it('grows with each reason, and only so far', () => {
+    for (const reason of [{ round: 2 }, { light: 0 }, { isWatchingSomeone: true }]) {
+      expect(anxietyRate({ ...calm, ...reason })).toBeGreaterThan(anxietyRate(calm));
+    }
+    expect([changeAnxiety(0.9, 0.5), changeAnxiety(0.1, -0.5)]).toEqual([1, 0]);
   });
-
-  it('says which way to turn', () => {
-    const direction = (yaw) => objective.describeDirection({ x: 0, z: 0, yaw }, [0, -5]);
-    expect([0, 3, -1, 1].map(direction)).toEqual(
-      ['ahead', 'behind', 'left', 'right'].map((d) => `direction.${d}`),
-    );
+  it('leaves at least a few minutes of quiet in the first round', () => {
+    expect(RESTLESS_LEVEL / anxietyRate(calm)).toBeGreaterThan(60);
   });
-
-  it('waits before showing the way, except where it is unusual', () => {
-    expect(objective.secondsBeforeArrow(now())).toBe(22);
-    expect(objective.secondsBeforeArrow(now({ ...inPool, round: 3 }))).toBe(5);
-    expect(objective.secondsBeforeArrow(now({ phase: 'sealed' }))).toBe(0);
-    expect(objective.secondsBeforeArrow(now({ phase: 'booth' }))).toBe(0);
+  it('makes things happen more and more often', () => {
+    const pauses = [0, RESTLESS_LEVEL, 0.5, 1].map(restlessPause);
+    expect(pauses[0]).toBe(pauses[1]);
+    expect(pauses[1]).toBeGreaterThan(pauses[2]);
+    expect(pauses[2]).toBeGreaterThan(pauses[3]);
   });
+  it('fits in five bars', () => expect([0, 0.04, 0.3, 1].map(anxietyBars)).toEqual([0, 0, 2, 5]));
+});
 
-  it('shows more bars closer to the evidence', () => {
-    expect([Infinity, 9, 8.9, 5, 0].map(objective.evidenceSignal)).toEqual([0, 0, 1, 3, 5]);
+describe('what the caretaker carries', () => {
+  it('has a few sips, and more in the next round', () => {
+    const kit = new Equipment(1);
+    expect(kit.sip()).toBe(SIP_RELIEF);
+    expect(kit.sip()).toBe(0);
+    kit.refill();
+    expect(kit.sips).toBe(SIPS);
+  });
+  it('has a tape that calms while it plays, then needs time', () => {
+    const kit = new Equipment();
+    expect(kit.play()).toBe(true);
+    expect(kit.play()).toBe(false);
+    let relief = 0;
+    for (let t = 0; t < TAPE_SECONDS + 1; t += 0.1) relief += kit.update(0.1);
+    expect(relief).toBeCloseTo(TAPE_RELIEF, 1);
+    expect([kit.isPlaying, kit.play()]).toEqual([false, false]);
+    for (let t = 0; t < 90; t++) kit.update(1);
+    expect(kit.play()).toBe(true);
+  });
+});
+
+describe('walking', () => {
+  it('takes a moment to start, and less to stop', () => {
+    const [started] = followVelocity([0, 0], [2, 0], 0.05);
+    const [stopping] = followVelocity([2, 0], [0, 0], 0.05);
+    expect(started).toBeGreaterThan(0);
+    expect(started).toBeLessThan(2 - stopping);
+    let velocity = [0, 0];
+    for (let i = 0; i < 60; i++) velocity = followVelocity(velocity, [0, 2], 1 / 30);
+    expect(velocity[1]).toBeCloseTo(2, 2);
+  });
+  it('goes through the points it is given without corners', () => {
+    expect([0, 1].map((t) => throughPoints(3, 5, 8, 2, t))).toEqual([5, 8]);
+    expect(throughPoints(0, 1, 2, 3, 0.5)).toBe(1.5);
   });
 });
 

@@ -2,6 +2,7 @@
  * The state that more than one module changes. Rules live in `domain/`; what a single module
  * owns stays in that module.
  */
+import { changeAnxiety } from '../domain/anxiety.js';
 import { Habits } from '../domain/habits.js';
 import { ModeMachine } from '../domain/mode-machine.js';
 import { Recorder } from '../domain/replay.js';
@@ -34,8 +35,8 @@ export const game = {
   /** Wanted light of each room, 0 or 1, and how bright it is right now. */
   lit: [1, 1, 1, 1, 1],
   glow: [1, 1, 1, 1, 1],
-  /** Drops each time a room starts over. */
-  clarity: 1,
+  /** From 0 to 1, see `domain/anxiety.js`. */
+  anxiety: 0,
   roomRepeats: 0,
   repeats: 0,
   fear: 0,
@@ -69,6 +70,9 @@ export const game = {
 /** @param {number} seconds of game time */
 export const after = (seconds, callback) => game.timers.after(seconds, callback);
 
+/** Adds to the anxiety of the player, or takes away from it. */
+export const worry = (change) => (game.anxiety = changeAnxiety(game.anxiety, change));
+
 export const player = {
   x: -1.5,
   y: 0,
@@ -77,6 +81,8 @@ export const player = {
   pitch: 0,
   speed: 0,
   bob: 0,
+  /** Metres per second along x and z. */
+  velocity: [0, 0],
   room: 0,
   lastDoor: -1,
 };
@@ -92,6 +98,8 @@ export const view = {
   flicker: 1,
   flickerLeft: 0,
   brightness: 0,
+  /** How much the room leans, in radians. */
+  tilt: 0,
   underwater: 0,
   reflectionLag: 0,
   watchersOnShore: false,
@@ -102,6 +110,8 @@ export const view = {
   noteIn: 1,
   noteIndex: 0,
   dripIn: 2,
+  tapeIn: 0,
+  tapeIndex: 0,
   heartIn: 0,
   shepardIn: 0,
 };

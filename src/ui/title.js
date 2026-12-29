@@ -24,7 +24,7 @@ export function setTitleScene() {
   leaveMachine();
   releaseSwitch();
   hangUpAtOnce();
-  game.clarity = 1;
+  game.anxiety = 0;
   game.round = 1;
   game.lit.fill(1);
   sky.visible = false;

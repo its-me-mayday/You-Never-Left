@@ -1,7 +1,7 @@
 import { spatial, step, sting } from '../audio/sounds.js';
 import { game, player } from '../core/state.js';
 import { floorHeight } from '../domain/building.js';
-import { angleDelta, clamp, hypot, lerp } from '../domain/math.js';
+import { angleDelta, clamp, hypot, lerp, throughPoints } from '../domain/math.js';
 import { indexBeforeEnd } from '../domain/replay.js';
 import { glitch } from '../ui/messages.js';
 import { leaveFootprint } from '../world/traces.js';
@@ -18,6 +18,8 @@ export const playback = {
   sd: 0,
   side: 1,
   vis: 1,
+  /** Metres per second, smoothed. */
+  speed: 0,
 };
 export function playTrack(r, remain, o = {}) {
   const k = indexBeforeEnd(r, remain);
@@ -52,18 +54,24 @@ function placeDouble(dt) {
   const k = Math.min(playback.k, r.length - 1.001);
   const i = Math.floor(k);
   const f = k - i;
-  const a = r[i];
-  const b = r[i + 1] || a;
-  const x = lerp(a[0], b[0], f);
-  const z = lerp(a[1], b[1], f);
+  const at = (n) => r[clamp(n, 0, r.length - 1)];
+  const [before, a, b, next] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+  const x = throughPoints(before[0], a[0], b[0], next[0], f);
+  const z = throughPoints(before[1], a[1], b[1], next[1], f);
   const d = hypot(x - lastDoublePosition.x, z - lastDoublePosition.z);
   lastDoublePosition.x = x;
   lastDoublePosition.z = z;
   double.position.set(x, game.round === 3 ? floorHeight(x, z) : 0, z);
-  double.rotation.y = a[2] + angleDelta(a[2], b[2]) * f;
-  if (dt) {
-    const v = clamp(d / dt, 0, 3.2);
-    animateHuman(double, dt, v);
+  const heading = a[2] + angleDelta(a[2], b[2]) * f;
+  if (!dt) {
+    double.rotation.y = heading;
+    playback.speed = 0;
+  } else {
+    // Bodies turn more slowly than eyes do.
+    const turn = angleDelta(double.rotation.y, heading);
+    double.rotation.y += turn * (1 - Math.exp(-dt * 7));
+    playback.speed = lerp(playback.speed, clamp(d / dt, 0, 3.2), 1 - Math.exp(-dt * 8));
+    animateHuman(double, dt, playback.speed, { head: clamp(turn, -0.7, 0.7) });
     playback.sd += d;
     if (playback.sd > 0.72) {
       playback.sd = 0;

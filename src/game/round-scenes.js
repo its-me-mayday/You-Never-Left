@@ -195,7 +195,7 @@ const ROUND_SCENES = {
     keepsDoorClosed: true,
     enter() {
       after(2, () => say('scene.lookUp', 5));
-      after(9, () => say('scene.switchBelow', 6));
+      after(9, () => say('scene.basinEmpty', 6));
       view.reflectionIsFree = true;
     },
     update() {

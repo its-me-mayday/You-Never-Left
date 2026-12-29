@@ -124,6 +124,18 @@ test('every drink, disturbance, reaction and switch can be drawn', async ({ page
       }
       n.beginRound(1);
     }
+    for (const id of Object.keys(n.SURREAL)) {
+      n.beginRound(1);
+      Object.assign(n.player, { x: -9, z: 4, y: 0, yaw: 2.4, room: 1 });
+      n.SURREAL[id]();
+      n.stashes.forEach((stash) => stash.open());
+      n.useItem(id.length % 2 ? 'thermos' : 'walkman');
+      for (let k = 0; k < 60; k++) {
+        n.tick(1 / 15);
+        n.player.yaw += 0.1;
+        if (k % 10 === 0) n.drawFrame();
+      }
+    }
     for (const id of Object.keys(n.TWISTS)) {
       n.beginRound(1);
       n.game.timers.clear();

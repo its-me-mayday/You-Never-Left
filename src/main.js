@@ -20,7 +20,7 @@ const WATCHED_FRAMES = 90;
 const SLOW_FRAMES = 55;
 
 export function tick(dt) {
-  updateHud(dt);
+  updateHud();
   if (isMode('doc')) game.readDelay -= dt;
   if (isMode('play', 'held', 'call', 'seat')) simulate(dt);
   if (!isMode('menu')) animateWorld(dt);

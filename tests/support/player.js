@@ -29,7 +29,11 @@ const DOORWAYS = {
   ],
 };
 
+/** The room without the player: anxiety stays where the test wants it. */
 export class Player {
+  /** While true, nothing happens because of anxiety. */
+  isCalm = true;
+
   constructor(game, document) {
     this.n = game;
     this.document = document;
@@ -39,14 +43,19 @@ export class Player {
     return this.document.getElementById(id);
   }
 
+  tick() {
+    if (this.isCalm) this.n.game.anxiety = 0;
+    this.n.tick(STEP);
+  }
+
   wait(seconds) {
-    for (let t = 0; t < seconds; t += STEP) this.n.tick(STEP);
+    for (let t = 0; t < seconds; t += STEP) this.tick();
   }
 
   waitUntil(isDone, limit = 120, what = isDone) {
     for (let t = 0; t < limit; t += STEP) {
       if (isDone()) return;
-      this.n.tick(STEP);
+      this.tick();
     }
     throw new Error(`Never happened: ${what} (mode ${this.n.game.mode}, phase ${this.n.game.phase})`);
   }
@@ -65,7 +74,7 @@ export class Player {
       if (game.mode !== 'play' || Math.hypot(player.x - x, player.z - z) <= reach) break;
       this.lookAt(x, player.y + 1.5, z);
       keys.KeyW = true;
-      this.n.tick(STEP);
+      this.tick();
     }
     keys.KeyW = false;
     return Math.hypot(player.x - x, player.z - z) <= reach;
@@ -91,7 +100,7 @@ export class Player {
     this.waitUntil(() => game.mode === 'call', 20, 'call');
     for (let t = 0; t < 300 && game.mode === 'call'; t += STEP) {
       if (this.n.pendingQuestion() && game.lineMinimum <= 0) this.n.pickOption(option);
-      this.n.tick(STEP);
+      this.tick();
     }
   }
 
@@ -103,7 +112,18 @@ export class Player {
   enter(room) {
     const isOpen = () => this.n.doors[(room + 4) % 5].o > 0.9;
     this.waitUntil(isOpen, 30, `door to room ${room}`);
-    return this.follow(DOORWAYS[room]);
+    const moved = this.n.movedDoorPlace();
+    if (moved) return this.enterMovedDoor(moved, room);
+    const [first, ...rest] = DOORWAYS[room];
+    this.approach(...first, 0.2);
+    return this.follow(rest);
+  }
+
+  /** The door is not where it was: it is found by looking around. */
+  enterMovedDoor({ x, z, turn }, room) {
+    this.approach(x + Math.sin(turn) * 0.9, z + Math.cos(turn) * 0.9, 0.3);
+    this.walkTo(x, z, 0.1, 4);
+    return this.n.player.room === room;
   }
 
   evidenceHere() {
@@ -115,11 +135,27 @@ export class Player {
 
   takeEvidence() {
     for (const index of this.evidenceHere()) {
-      const [x, , z] = this.n.evidenceAt(index);
-      this.approach(x, z, 1.35);
+      this.uncover(this.n.placeOf(index));
       this.act('pickUp');
       this.readDocument();
     }
+  }
+
+  /** Goes to a hiding place and opens it, if nobody has done it already. */
+  uncover(place) {
+    const { at, kind, room } = this.n.HIDING_PLACES[place];
+    const stash = this.n.stashes[place];
+    const look = () => this.lookAt(at[0], at[1] + (kind === 'locker' ? 0.75 : 0), at[2]);
+    this.approach(at[0], at[2], room === ROOM.CHANGING ? 1.2 : 1.45);
+    look();
+    // The button still says what was in front of the player before.
+    this.wait(0.1);
+    if (!stash.isTouched()) {
+      this.waitUntil(() => /open|lift|move/.test(this.n.game.actionLabel), 10, `something to open: ${place}`);
+      this.press();
+    }
+    this.waitUntil(() => stash.isOpen(), 5, `opening ${place}`);
+    this.lookAt(...at);
   }
 
   /** Finds a way in small steps, as walls and furniture are in between. */
@@ -164,8 +200,16 @@ export class Player {
     const isLeftToTheDouble = game.round === 2 && room !== ROOM.SHOWERS;
     if (isLeftToTheDouble && room !== ROOM.PUMPS) this.waitUntil(isDone, 60, 'the double at the switch');
     else {
-      const { x, z } = switches[room].g.position;
-      this.approach(x, z, 1.4);
+      const { position } = switches[room].g;
+      // It may be somewhere else by the time one gets there.
+      for (
+        let tries = 0;
+        tries < 9 && !(Math.hypot(player.x - position.x, player.z - position.z) < 1.5);
+        tries++
+      ) {
+        this.approach(position.x, position.z, 1.4);
+      }
+      this.lookAt(position.x, position.y, position.z);
       if (!isDone()) this.act(game.round === 4 ? 'lightOn' : 'lightOff');
     }
     this.waitUntil(() => isDone() && game.mode === 'play' && !game.isPinned, 60, 'the light');

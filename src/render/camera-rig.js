@@ -22,7 +22,7 @@ export function placeCamera() {
     player.y + (isSeated ? SEATED_EYES : EYE_HEIGHT) + Math.sin(player.bob) * bob + breathing,
     player.z,
   );
-  camera.rotation.set(player.pitch, player.yaw, Math.sin(player.bob * 0.5) * bob * 0.35 + unease);
+  camera.rotation.set(player.pitch, player.yaw, Math.sin(player.bob * 0.5) * bob * 0.35 + unease + view.tilt);
 }
 
 export function swayUnderwater() {

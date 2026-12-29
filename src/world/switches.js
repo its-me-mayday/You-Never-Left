@@ -9,7 +9,6 @@ import { drawText, paintedTexture, roundedBox, wearOut } from '../graphics/print
 import { t } from '../i18n/index.js';
 import { materials, phong } from '../render/materials.js';
 import { scene, vec } from '../render/renderer.js';
-import { makeTexture } from '../render/textures.js';
 import { rooms } from './building.js';
 import { addMesh } from './primitives.js';
 
@@ -19,7 +18,7 @@ const LEVER_LENGTH = 0.15;
 /** Lever angles, from straight up: the current passes when it is up. */
 export const LEVER_ON = 0.2;
 export const LEVER_OFF = PI - 0.2;
-export const LAMP = { TODO: 0xff3020, DONE: 0x1a7a3a };
+export const LAMP = { TODO: 0x3a0e0a, DONE: 0x0e2a18 };
 
 /** Room `i` has the switch at index `i`; the lobby has none. */
 export const switches = [
@@ -33,15 +32,6 @@ export const switches = [
 const copper = phong({ color: 0xb8703a, shininess: 110, specular: 0xa08060 });
 const bakelite = phong({ color: 0x9a1c12, shininess: 120, specular: 0x777777 });
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-
-const haloTexture = makeTexture(64, 64, (g) => {
-  const light = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  light.addColorStop(0, '#ffffff');
-  light.addColorStop(0.25, '#777777');
-  light.addColorStop(1, '#000000');
-  g.fillStyle = light;
-  g.fillRect(0, 0, 64, 64);
-});
 
 function plateTexture(seed) {
   return paintedTexture(512, Math.round((512 * HEIGHT) / WIDTH), (g, W, H) => {
@@ -142,23 +132,7 @@ function addLamp(g) {
   );
   led.scale.z = 0.7;
   addMesh(g, new THREE.TorusGeometry(0.023, 0.006, 8, 24), materials.chrome, 0.09, 0.205, 0.026, false);
-  const halo = addMesh(
-    g,
-    new THREE.PlaneGeometry(0.26, 0.26),
-    new THREE.MeshBasicMaterial({
-      map: haloTexture,
-      color: LAMP.TODO,
-      blending: THREE.AdditiveBlending,
-      transparent: true,
-      depthWrite: false,
-      fog: false,
-    }),
-    0.09,
-    0.205,
-    0.05,
-    false,
-  );
-  return { led, halo };
+  return { led };
 }
 
 /** The cable goes up to the ceiling, or into a box where the ceiling is too high. */
@@ -204,19 +178,3 @@ switches.forEach((s, room) => {
   Object.assign(s, { g }, addLever(g), addLamp(g));
   s.conduit = addConduit(g, rooms[room].h - s.p.y);
 });
-
-/** Shows from afar where the switch is, when it is on the bottom of the empty pool. */
-export const beacon = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.16, 0.5, 5.6, 20, 1, true),
-  new THREE.MeshBasicMaterial({
-    color: 0xff2a14,
-    transparent: true,
-    opacity: 0.5,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    fog: false,
-  }),
-);
-beacon.position.set(9.5, 0.6, -9);
-beacon.visible = false;
-rooms[3].g.add(beacon);

@@ -6,8 +6,6 @@ import { t } from '../i18n/index.js';
 import { tastedCount } from '../vending/machine.js';
 import { OUTCOME_IDS } from '../vending/outcomes.js';
 
-const ROOM_NAMES = ['lobby', 'changing', 'showers', 'pool', 'pumps'];
-
 const line = (text, { tag = 'span', isFaint = false } = {}) => {
   const element = document.createElement(tag);
   if (isFaint) element.className = 'faint';
@@ -15,11 +13,11 @@ const line = (text, { tag = 'span', isFaint = false } = {}) => {
   return element;
 };
 
-function page({ id, room, round }, index) {
+function page({ id }, index) {
   const number = index + 1;
   return evidenceBook.has(index)
     ? line(t('diary.page', { number, text: t(`evidence.${id}.diary`) }))
-    : line(t('diary.missing', { number, room: t(`rooms.${ROOM_NAMES[room]}`), round }), { isFaint: true });
+    : line(t('diary.missing', { number }), { isFaint: true });
 }
 
 export function writeDiary() {

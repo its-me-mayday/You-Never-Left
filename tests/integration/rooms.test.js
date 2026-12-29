@@ -62,7 +62,6 @@ describe('rooms', () => {
       n.drawFrame();
       if (times < 4) me.dealWithLight();
     }
-    expect(n.game.clarity).toBeCloseTo(0.3);
   });
 
   it('let go once the evidence is found', () => {
@@ -70,7 +69,7 @@ describe('rooms', () => {
     me.dealWithLight();
     leave(1);
     expect(n.player.room).toBe(2);
-    expect(n.game).toMatchObject({ roomRepeats: 0, clarity: 1, repeats: 4 });
+    expect(n.game).toMatchObject({ roomRepeats: 0, repeats: 4 });
   });
 
   it.each([1, 2, 3, 4])('keep the lost selves in the pool in round %i', (round) => {
@@ -219,18 +218,16 @@ describe('rooms', () => {
     }
   });
 
-  it('point the way after a while', () => {
-    beginAt(1);
-    n.game.roomTime = 30;
-    me.wait(0.1);
-    expect($('hudO').textContent).toMatch(/[▲▼◄►]/);
-  });
-
-  it('signal evidence nearby', () => {
+  it('never say where things are', () => {
     beginAt(1);
     me.enter(1);
-    me.walkTo(-8.5, 4.4);
-    me.wait(0.5);
-    expect($('sig').textContent).toMatch(/^PROVA VICINA ▮{4,5}▯{0,1}$/);
+    n.game.roomTime = 200;
+    me.wait(1);
+    const written = ['hudT', 'hudG', 'hudO', 'sig'].map((id) => $(id).textContent).join(' ');
+    expect(written).not.toMatch(/[▲▼◄►]|VICINA/);
+    $('menuB').click();
+    expect($('diary').textContent).toContain('Pagina mancante.');
+    expect($('diary').textContent).not.toMatch(/docce|spogliatoio|vasca|pompe/);
+    $('cont').click();
   });
 });

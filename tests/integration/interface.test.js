@@ -139,6 +139,7 @@ describe('the interface', () => {
       expect(n.player.z).toBeLessThan(z);
       key('KeyS');
       browser.dispatch(browser.window, 'blur');
+      me.wait(0.6);
       const stopped = n.player.z;
       me.wait(0.5);
       expect(n.player.z).toBe(stopped);

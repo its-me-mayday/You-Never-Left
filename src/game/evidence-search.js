@@ -1,24 +1,19 @@
 /** Finding evidence and reading it. */
 import { tone } from '../audio/synth.js';
 import { $, isTouch } from '../core/dom.js';
-import { game, isMode, view } from '../core/state.js';
-import { ROOM } from '../domain/building.js';
-import { EVIDENCE, evidencePosition } from '../domain/evidence.js';
-import { DRAINED_ROUND, LAST_ROUND } from '../domain/rounds.js';
+import { game, isMode } from '../core/state.js';
+import { EVIDENCE } from '../domain/evidence.js';
+import { LAST_ROUND } from '../domain/rounds.js';
 import { t } from '../i18n/index.js';
 import { clearSpeech, murmur } from '../ui/messages.js';
 import { evidenceBook, saveEvidence } from './progress.js';
+import { isUncovered } from './search.js';
 
-const isPoolDrained = () => game.round === DRAINED_ROUND && game.lightsDone < ROOM.POOL;
-
-export const evidenceAt = (index) => evidencePosition(EVIDENCE[index], isPoolDrained());
-
-export function isEvidenceVisible(index) {
-  if (isMode('home', 'end') || game.round >= LAST_ROUND) return false;
-  // While the water comes back, what was on the bottom is on its way to the edge.
-  if (EVIDENCE[index].drainedAt && view.underwater) return false;
-  return evidenceBook.isLyingAround(index, game.round);
-}
+export const isEvidenceVisible = (index) =>
+  !isMode('home', 'end') &&
+  game.round < LAST_ROUND &&
+  evidenceBook.isLyingAround(index, game.round) &&
+  isUncovered(index);
 
 export function collectEvidence(index) {
   const { id } = EVIDENCE[index];

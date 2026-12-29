@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PI } from '../core/random.js';
 import { clamp, lerp } from '../domain/math.js';
 import { scene, vec } from '../render/renderer.js';
 import { addMesh } from '../world/primitives.js';
@@ -66,34 +67,63 @@ function createHuman() {
   scene.add(g);
   return g;
 }
+/** From 0 to 1 and back over one turn, with no corners. */
+const swell = (phase) => (1 - Math.cos(phase)) / 2;
+
+/** How far the knee bends: a lot while the foot is in the air, a little when it takes the weight. */
+const kneeBend = (phase) => 0.95 * swell(phase + PI / 2) ** 2 + 0.16 * swell(phase - PI / 2) ** 6;
+
+/**
+ * One step of the walk. The hips lead, the chest answers, and the arms arrive a little later.
+ * @param {number} v metres per second
+ * @param {{ arm?: number, nod?: number, head?: number, tilt?: number }} o
+ */
 export function animateHuman(h, dt, v, o = {}) {
-  h.amp = lerp(h.amp, clamp(v / 1.6, 0, 1.25), Math.min(1, dt * 8));
-  h.ph += dt * (v * 3.4);
+  h.amp = lerp(h.amp, clamp(v / 1.6, 0, 1.25), 1 - Math.exp(-dt * 6));
+  // Longer steps when going faster, not only more of them.
+  h.ph += dt * v * (3.9 - 0.35 * Math.min(v, 2.5));
   h.rs += dt;
-  const s = Math.sin(h.ph);
-  const a = h.amp;
-  const c = Math.cos(h.ph);
-  const r = Math.sin(h.rs * 1.35);
+  const { amp: a, ph: phase, rs: rest } = h;
+  const s = Math.sin(phase);
+  const late = Math.sin(phase - 0.35);
+  const breathing = Math.sin(rest * 1.35);
+  // Nobody stands perfectly still: the weight goes slowly from one leg to the other.
+  const still = 1 - Math.min(1, a);
+  const shift = Math.sin(rest * 0.43) * still;
   const up = o.arm || 0;
-  const kl = Math.max(0, -c) * 0.95 * a + 0.03;
-  const kr = Math.max(0, c) * 0.95 * a + 0.03;
-  h.L.a.rotation.x = s * 0.5 * a + 0.02;
-  h.Rr.a.rotation.x = -s * 0.5 * a + 0.02;
-  h.L.k.rotation.x = -kl;
-  h.Rr.k.rotation.x = -kr;
-  h.L.f.rotation.x = kl * 0.7 - s * 0.3 * a;
-  h.Rr.f.rotation.x = kr * 0.7 + s * 0.3 * a;
-  h.L.a.rotation.z = -0.025;
-  h.Rr.a.rotation.z = 0.025;
-  h.AL.a.rotation.set(-s * 0.36 * a + up - 0.02, 0, -0.13 - (up ? 0.2 : 0));
-  h.AR.a.rotation.set(s * 0.36 * a + up - 0.02, 0, 0.13 + (up ? 0.2 : 0));
-  h.AL.k.rotation.x = 0.14 + Math.max(0, -s) * 0.35 * a;
-  h.AR.k.rotation.x = 0.14 + Math.max(0, s) * 0.35 * a;
-  h.ra.position.y = -0.028 * a * Math.abs(c);
-  h.ra.rotation.y = s * 0.07 * a;
-  h.tr.rotation.set(-0.035 - 0.05 * a + r * 0.006, -s * 0.13 * a, s * 0.02 * a);
-  h.head.position.y = 1.56 + r * 0.0015;
-  h.head.rotation.set((o.nod || 0) + 0.03, (o.head || 0) + s * 0.05 * a, o.tilt || 0);
+  const legs = [
+    [h.L, s, phase, -1],
+    [h.Rr, -s, phase + PI, 1],
+  ];
+  for (const [leg, swing, step, side] of legs) {
+    const bend = kneeBend(step) * a + 0.03 + 0.05 * Math.max(0, shift * side);
+    leg.a.rotation.x = swing * 0.46 * a + bend * 0.22 + 0.01;
+    leg.a.rotation.z = side * 0.025 - 0.02 * s * a - shift * 0.012;
+    leg.k.rotation.x = -bend;
+    leg.f.rotation.x = bend * 0.62 - swing * 0.26 * a;
+  }
+  const arms = [
+    [h.AL, -late, -1],
+    [h.AR, late, 1],
+  ];
+  for (const [arm, swing, side] of arms) {
+    arm.a.rotation.set(
+      swing * 0.34 * a + up - 0.02 + breathing * 0.008,
+      0,
+      side * (0.13 + (up ? 0.2 : 0) + breathing * 0.004),
+    );
+    arm.k.rotation.x = 0.16 + 0.12 * a + 0.2 * a * swing;
+  }
+  h.ra.position.set(0.016 * s * a + 0.012 * shift, -0.026 * a * swell(phase * 2), 0);
+  h.ra.rotation.y = s * 0.08 * a;
+  h.tr.rotation.set(-0.035 - 0.05 * a + breathing * 0.007, -late * 0.15 * a, 0.018 * s * a - 0.014 * shift);
+  h.head.position.y = 1.56 + breathing * 0.0018;
+  // The head stays level while the rest moves under it.
+  h.head.rotation.set(
+    (o.nod || 0) + 0.03 + 0.03 * a - breathing * 0.005,
+    (o.head || 0) + late * 0.07 * a + Math.sin(rest * 0.31) * 0.05 * still,
+    (o.tilt || 0) - 0.015 * s * a,
+  );
 }
 export const setBodyVisible = (h, on) =>
   h.ms.forEach((m) => {
@@ -110,6 +140,7 @@ export function freezePose(f) {
   const h = double;
   h.position.set(0, 0, 0);
   h.rotation.set(0, 0, 0);
+  h.rs = h.ph = h.amp = 0;
   animateHuman(h, 0, 0);
   if (f) {
     f(h);

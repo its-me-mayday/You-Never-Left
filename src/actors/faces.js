@@ -15,7 +15,7 @@ const turningProgress = (from, seconds) => clamp((game.turning.t - from) / secon
 function eyeOpening() {
   if (view.blinkIn < 0 && !(game.turning?.t > 3)) return 0;
   if (game.turning) return AT_REST + turningProgress(3.6, 4) * 0.5;
-  return game.clarity < 0.5 ? 1.2 - game.clarity : AT_REST;
+  return AT_REST + Math.max(0, game.anxiety - 0.4) * 0.7;
 }
 
 const mouthOpening = () => (game.turning ? turningProgress(7, 2.5) * 0.3 : 0);

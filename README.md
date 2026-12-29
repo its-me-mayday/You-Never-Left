@@ -8,6 +8,10 @@ December 28, 1997. The Nettuno public pool closes tonight, and you are the caret
 door shut while you are still inside. Find eight pieces of evidence over five rounds, learn what happened
 to you, and get out.
 
+- The evidence is hidden, every night somewhere else: in lockers, under grates and towels, in chests and
+  first aid boxes. Nothing on the screen says where, and nothing points at the light switches.
+- The more anxious you are, the worse the building gets: switches and doors move behind your back, rooms
+  lean over, your hands do things on their own. A flask of camomile tea (`1`) and your tape (`2`) help.
 - You cannot lose. If you leave a room without its evidence, the door leads back into the same room.
 - The game records how you walk, where you stop and when you turn around, and uses it.
 - Almost everything can be touched, and most things react: seventeen objects do something they should not,
@@ -40,6 +44,8 @@ src/
   game/           rounds, rooms, actions, endings: applies the rules to the scene
   vending/        the vending machine and its outcomes
   disturbances/   unscripted events, by room
+  hands/          the player's own hands, and what they hold
+  surreal/        what only happens to anxious people: moving switches, moving doors
   interactions/   what objects and light switches do when they are touched
   phone/ actors/  the receiver, the figures and their poses
   world/          rooms and furniture

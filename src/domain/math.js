@@ -17,3 +17,9 @@ export function smoothstep(edge0, edge1, x) {
 
 /** Heading (yaw) that makes someone standing at (x, z) face (targetX, targetZ). */
 export const headingTo = (x, z, targetX, targetZ) => Math.atan2(-(targetX - x), -(targetZ - z));
+
+/** A curve through `b` and `c` that also knows where it comes from and where it goes. */
+export function throughPoints(a, b, c, d, t) {
+  const [t2, t3] = [t * t, t * t * t];
+  return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
+}

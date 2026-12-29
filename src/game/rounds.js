@@ -4,19 +4,24 @@ import { shadow } from '../actors/human.js';
 import { applyPose, caretaker, clearFigures, placeFigure } from '../actors/statues.js';
 import { clack, slam, sting } from '../audio/sounds.js';
 import { setMood, setShowerNoise, tone } from '../audio/synth.js';
-import { after, game, player, view } from '../core/state.js';
+import { after, game, player, view, worry } from '../core/state.js';
 import { scheduleDisturbances } from '../disturbances/director.js';
 import { stopDisturbances } from '../disturbances/kit.js';
+import { SHOCK } from '../domain/anxiety.js';
 import { ENTRANCE_HEADINGS, ROOM, ROOM_PATHS } from '../domain/building.js';
 import { Habits, addToTotals, emptyTotals } from '../domain/habits.js';
 import { headingTo } from '../domain/math.js';
 import { Recorder } from '../domain/replay.js';
-import { Crossing, clarityAfter, repeatLine, resolveCrossing } from '../domain/room-rules.js';
+import { Crossing, repeatLine, resolveCrossing } from '../domain/room-rules.js';
 import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND, isLightOnAtStart, reflectionLag } from '../domain/rounds.js';
 import { repaintForRound } from '../graphics/print.js';
+import { resetHands } from '../hands/first-person.js';
 import { releaseSwitch } from '../interactions/pull-switch.js';
 import { hangUpAtOnce } from '../phone/phone-call.js';
 import { effects } from '../render/post.js';
+import { returnDoor } from '../surreal/doors.js';
+import { clearCopies, returnSwitches } from '../surreal/switches.js';
+import { straighten } from '../surreal/tilt.js';
 import { hideCard, showCard } from '../ui/card.js';
 import { fadeToBlack, glitch, say, setWhiteRound } from '../ui/messages.js';
 import { lockPointer } from '../ui/pointer.js';
@@ -24,11 +29,14 @@ import { leaveMachine } from '../vending/machine.js';
 import { doors, rooms } from '../world/building.js';
 import { resetLockers, resetSwitch, setDoor, setWaterLevel, shutDoor } from '../world/controls.js';
 import { setPoolSign } from '../world/pool.js';
+import { resetStashes } from '../world/stashes.js';
 import { switches } from '../world/switches.js';
 import { drops, hideFootprints } from '../world/traces.js';
+import { equipment } from './calm.js';
 import { placeLostSelves } from './lost-selves.js';
 import { evidenceBook, lostSelves, memory, saveNight } from './progress.js';
 import { createRoomScene } from './round-scenes.js';
+import { resetUnease } from './unease.js';
 
 /** Those who gather in the corners when a room starts over. */
 const CORNERS = [
@@ -85,7 +93,6 @@ export function enterRoom(room) {
   game.roomTime = 0;
   if (crossing === Crossing.NOTHING) return;
   game.roomRepeats = 0;
-  game.clarity = 1;
   clearRoomEvents();
   if (crossing === Crossing.PHONE) ringLobbyPhone();
   else beginRoom(room);
@@ -93,6 +100,8 @@ export function enterRoom(room) {
 
 function clearRoomEvents() {
   stopDisturbances();
+  straighten();
+  clearCopies();
   game.timers.clear();
   game.scene = null;
   hideDouble();
@@ -123,6 +132,8 @@ function repeatRoom(room) {
   game.roomRepeats++;
   game.lightsDone = room - 1;
   resetSwitch(room);
+  returnSwitches();
+  returnDoor();
   game.lit[room] = game.glow[room] = Number(isLightOnAtStart(game.round, room));
   shutDoor(room);
   shutDoor(room - 1);
@@ -135,7 +146,7 @@ function repeatRoom(room) {
   tone(41, 30, 2.4, 0.5, 'sine', 0, 0.8);
   effects.ca = 2.2;
   effects.warp = 1;
-  game.clarity = clarityAfter(game.roomRepeats);
+  worry(SHOCK.repeat);
   view.keyLevel = 0;
   view.keyRoom = room;
   game.mode = 'held';
@@ -175,13 +186,16 @@ export function beginRound(round, isFirst = false) {
   clearRoomEvents();
   leaveMachine();
   releaseSwitch();
+  resetHands();
+  resetUnease();
+  equipment.refill();
+  equipment.stop();
   hangUpAtOnce();
   resetReflections();
   Object.assign(game, {
     round,
     phase: 'walk',
     lightsDone: 0,
-    clarity: 1,
     roomRepeats: 0,
     time: 0,
     roomTime: 0,
@@ -213,7 +227,10 @@ function arrangeBuilding(round) {
   });
   doors.forEach((_, index) => shutDoor(index));
   resetLockers();
+  resetStashes();
   switches.forEach((_, room) => resetSwitch(room));
+  returnSwitches();
+  returnDoor();
   setWaterLevel(round);
   setPoolSign(round === LAST_ROUND ? null : `sign.pool${round}`);
 }
@@ -231,6 +248,7 @@ function placeCaretaker(round) {
 /** The doors open only onto rooms that are finished, so all the evidence has been found. */
 function beginLastRound() {
   game.fear = 0;
+  game.anxiety = 0;
   game.phase = 'booth';
   rooms[0].weld.visible = false;
   say('round.doorIsFree', 6);
@@ -253,7 +271,6 @@ export function goToRound(round) {
 }
 
 export function endRound() {
-  game.clarity = 1;
   game.totals = addToTotals(game.totals ?? emptyTotals(), game.habits);
   game.recordings[game.round] = game.recorder.samples;
   goToRound(game.round + 1);

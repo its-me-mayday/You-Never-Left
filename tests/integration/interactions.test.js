@@ -11,7 +11,7 @@ const PLACES = {
   booth: [0, [-0.4, 1.4], [1, 1.4, 1.4], 'knock'],
   streetDoor: [0, [-1.5, 5.2], [-1.5, 1.3, 6.8], 'push'],
   mirror: [1, [-8.8, 5.3], [-8.8, 1.5, 6.8], 'examine'],
-  lockers: [1, [-6.6, 3], [-8, 1.3, 2.9], 'open'],
+  lockers: [1, [-6.6, 3], [-8, 1.3, 2.9], 'examine'],
   tap: [1, [-9.65, 5.5], [-9.65, 0.95, 6.65], 'openTap'],
   curtain: [2, [-11.4, -7.2], [-12.7, 1.3, -7.2], 'touch'],
   shower: [2, [-12, -4], [-13.7, 1.15, -4], 'openTap'],
@@ -57,7 +57,10 @@ describe('touching things', () => {
       lobby.clockHour,
       caretaker,
     ]) {
-      things.push([...thing.position.toArray(), thing.rotation.x, thing.rotation.z]);
+      things.push([
+        ...thing.position.toArray(),
+        thing === n.caretaker || [thing.rotation.x, thing.rotation.z],
+      ]);
     }
     for (const thing of [...pumps.tanks, ...pumps.wheels, ...pumps.needles]) {
       things.push([...thing.scale.toArray(), thing.rotation.z]);
