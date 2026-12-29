@@ -4,7 +4,7 @@ import { game, isMode, player } from '../core/state.js';
 import { ROOM } from '../domain/building.js';
 import { isLookingAt } from '../domain/gaze.js';
 import { hypot } from '../domain/math.js';
-import { evidenceBook } from './progress.js';
+import { evidenceBook, tonight } from './progress.js';
 
 export const canSee = (x, y, z, tolerance) => isLookingAt(player, x, y, z, tolerance);
 export const distanceTo = (x, z) => hypot(player.x - x, player.z - z);
@@ -19,7 +19,8 @@ export function currentSituation() {
     round: game.round,
     room: player.room,
     lightsDone: game.lightsDone,
-    isEvidenceHere: evidenceBook.isMissingIn(player.room, game.round),
+    isEvidenceHere: evidenceBook.isMissingIn(player.room, game.step),
+    isGenerated: Boolean(tonight.plan),
     isDoubleAhead: isDoubleAhead(),
   };
 }

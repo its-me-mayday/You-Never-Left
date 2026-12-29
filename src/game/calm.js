@@ -8,13 +8,18 @@ import { game, isMode, player, worry } from '../core/state.js';
 import { ROOM } from '../domain/building.js';
 import { Equipment, LOW_BATTERY_SECONDS, TAPE_SECONDS } from '../domain/equipment.js';
 import { LAST_ROUND } from '../domain/rounds.js';
-import { composeTape } from '../domain/tape-music.js';
+import { ShuffleBag } from '../domain/shuffle-bag.js';
+import { SONGS, composeTape } from '../domain/tape-music.js';
 import { drinkFromCup, isHandBusy, putHeadphonesOn, takeHeadphonesOff } from '../hands/first-person.js';
+import { msg } from '../i18n/translator.js';
 import { say } from '../ui/messages.js';
 
 const SIPS_IN_A_CUP = 2;
 /** Scenes that take control away make the tape last longer than its batteries. */
 const ROOM_TO_SPARE = 14;
+
+/** Every song once before any of them comes back. */
+const mixtape = new ShuffleBag(SONGS, { random });
 
 export const equipment = new Equipment();
 
@@ -54,8 +59,9 @@ const USES = {
         clack(0.45, 0.2);
         equipment.play();
         game.isSheltered = playerBody.headphones.isWorn = true;
-        startTape(composeTape(TAPE_SECONDS + ROOM_TO_SPARE, random));
-        say('kit.tape', 3.5, false);
+        const song = composeTape(TAPE_SECONDS + ROOM_TO_SPARE, random, mixtape.draw());
+        startTape(song);
+        say(msg('kit.tape', { song: msg(`kit.song.${song.id}`) }), 4, false);
       },
     );
   },

@@ -48,64 +48,134 @@ function noise(at, seconds, type, frequency, peak) {
   source.stop(at + seconds + 0.05);
 }
 
+/** A sine that shakes another one: struck metal, which is what an electric piano is. */
+function struck(note, at, seconds, output, { ratio, index, fade }) {
+  const frequency = frequencyOf(note);
+  const carrier = oscillator('sine', frequency, at, seconds, output);
+  const depth = audio.context.createGain();
+  depth.gain.setValueAtTime(frequency * index, at);
+  depth.gain.exponentialRampToValueAtTime(frequency * 0.02, at + fade);
+  depth.connect(carrier.frequency);
+  oscillator('sine', frequency * ratio, at, seconds, depth);
+}
+
+/** Louder at once, then slowly gone, as when something is hit or plucked. */
+function ringing(at, seconds, peak, output = deck.input) {
+  const gain = audio.context.createGain();
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.linearRampToValueAtTime(peak, at + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
+  gain.connect(output);
+  return gain;
+}
+
 const VOICES = {
-  pad({ note, seconds, loudness }, at) {
-    const output = filtered('lowpass', 2200, envelope(at, 0.25, seconds, 0.085 * loudness));
-    for (const spread of [0.997, 1.003])
+  keys({ note, seconds, loudness }, at) {
+    const long = Math.max(seconds, 1.1);
+    const output = ringing(at, long, 0.3 * loudness);
+    output.connect(deck.echo);
+    struck(note, at, long, output, { ratio: 1, index: 1.4, fade: 0.5 });
+    struck(note, at, 0.3, ringing(at, 0.3, 0.035 * loudness), { ratio: 14, index: 0.6, fade: 0.06 });
+  },
+  box({ note, loudness }, at) {
+    const output = ringing(at, 1.9, 0.2 * loudness);
+    output.connect(deck.echo);
+    struck(note, at, 1.9, output, { ratio: 3.5, index: 0.9, fade: 0.12 });
+  },
+  glass({ note, seconds, loudness }, at) {
+    const output = filtered('lowpass', 3000, envelope(at, 0.05, seconds + 0.35, 0.13 * loudness));
+    output.connect(deck.echo);
+    oscillator('triangle', frequencyOf(note), at, seconds + 0.35, output);
+    oscillator('square', frequencyOf(note) * 1.003, at, seconds + 0.35, output);
+  },
+  strings({ note, seconds, loudness }, at) {
+    const output = filtered(
+      'lowpass',
+      1500,
+      envelope(at, Math.min(0.9, seconds / 3), seconds, 0.036 * loudness),
+    );
+    output.connect(deck.echo);
+    for (const spread of [0.994, 1, 1.006])
       oscillator('sawtooth', frequencyOf(note) * spread, at, seconds, output);
   },
-  bass({ note, seconds, loudness }, at) {
-    const output = filtered('lowpass', 700, envelope(at, 0.012, seconds, 0.15 * loudness));
+  pluck({ note, seconds, loudness }, at) {
+    const output = filtered('lowpass', 2600, ringing(at, seconds + 0.12, 0.1 * loudness));
+    output.connect(deck.echo);
+    oscillator('sawtooth', frequencyOf(note), at, seconds + 0.12, output);
+  },
+  pulse({ note, seconds, loudness }, at) {
+    const output = filtered('lowpass', 620, envelope(at, 0.006, seconds, 0.2 * loudness));
     oscillator('sawtooth', frequencyOf(note), at, seconds, output);
     oscillator('sine', frequencyOf(note), at, seconds, output);
   },
-  lead({ note, seconds, loudness }, at) {
-    const output = filtered('lowpass', 3400, envelope(at, 0.03, seconds + 0.12, 0.24 * loudness));
-    oscillator('square', frequencyOf(note), at, seconds + 0.12, output);
-    oscillator('triangle', frequencyOf(note) * 2, at, seconds + 0.12, output);
+  sub({ note, seconds, loudness }, at) {
+    const output = envelope(at, 0.02, seconds, 0.14 * loudness);
+    oscillator('sine', frequencyOf(note), at, seconds, output);
+    // Small headphones cannot play the lowest notes: this is the part that is heard.
+    oscillator('triangle', frequencyOf(note) * 2, at, seconds, filtered('lowpass', 500, output));
   },
   kick({ loudness }, at) {
-    const osc = oscillator('sine', 130, at, 0.22, envelope(at, 0.003, 0.22, 0.36 * loudness));
-    osc.frequency.exponentialRampToValueAtTime(42, at + 0.14);
+    const osc = oscillator('sine', 125, at, 0.24, ringing(at, 0.24, 0.34 * loudness));
+    osc.frequency.exponentialRampToValueAtTime(48, at + 0.1);
   },
-  snare({ loudness }, at) {
-    noise(at, 0.17, 'bandpass', 1900, 0.42 * loudness);
+  rim({ loudness }, at) {
+    noise(at, 0.12, 'bandpass', 1700, 0.34 * loudness);
+    oscillator('triangle', 420, at, 0.05, ringing(at, 0.05, 0.12 * loudness));
+  },
+  clap({ loudness }, at) {
+    for (const late of [0, 0.012, 0.025])
+      noise(at + late, late ? 0.15 : 0.02, 'bandpass', 1500, 0.26 * loudness);
   },
   hat({ loudness }, at) {
-    noise(at, 0.05, 'highpass', 7500, 0.09 * loudness);
+    noise(at, 0.045, 'highpass', 7000, 0.06 * loudness);
   },
 };
 
-/** @param {import('../domain/tape-music.js').TapeNote[]} notes */
-export function startTape(notes) {
+/** Repeats of what is played, each one duller, as from a tape that goes round and round. */
+function createEcho(output, seconds) {
+  const input = audio.context.createGain();
+  const delay = audio.context.createDelay(1);
+  const again = audio.context.createGain();
+  input.gain.value = 0.28;
+  delay.delayTime.value = seconds;
+  again.gain.value = 0.42;
+  input.connect(delay);
+  delay.connect(filtered('lowpass', 2100, again));
+  again.connect(delay);
+  again.connect(output);
+  return input;
+}
+
+/** @param {import('../domain/tape-music.js').Song} song */
+export function startTape({ notes, level }) {
   if (!audio.context || deck) return;
   const { context } = audio;
   const start = context.currentTime + 0.25;
   const volume = context.createGain();
   volume.gain.setValueAtTime(0.0001, context.currentTime);
-  volume.gain.linearRampToValueAtTime((settings.volume / 100) * LEVEL, start);
+  volume.gain.linearRampToValueAtTime((settings.volume / 100) * LEVEL * level, start);
   volume.connect(audio.output);
   // What a cassette and foam headphones leave of a song.
-  const input = filtered('highpass', 130, filtered('lowpass', 6800, volume));
+  const input = filtered('highpass', 60, filtered('lowpass', 7600, volume));
   const speed = context.createConstantSource();
   speed.offset.value = 0;
   speed.start();
-  deck = { input, volume, speed };
+  deck = { input, volume, speed, echo: createEcho(input, 0.36) };
   // The motor is not perfectly steady.
   const flutter = context.createOscillator();
   const depth = context.createGain();
   flutter.frequency.value = 0.7;
-  depth.gain.value = 9;
+  depth.gain.value = 7;
   flutter.connect(depth);
   depth.connect(speed.offset);
   flutter.start();
   const breath = context.createBufferSource();
-  const level = context.createGain();
+  const hissLevel = context.createGain();
   breath.buffer = audio.noise;
   breath.loop = true;
-  level.gain.value = 0.012;
-  breath.connect(level);
-  level.connect(input);
+  hissLevel.gain.value = 0.009;
+  breath.connect(hissLevel);
+  hissLevel.connect(input);
   breath.start();
   deck.endless = [speed, flutter, breath];
   for (const note of notes) VOICES[note.voice](note, start + note.at);

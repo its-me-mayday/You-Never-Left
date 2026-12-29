@@ -5,7 +5,7 @@ import { anxietyBars } from '../domain/anxiety.js';
 import { EVIDENCE } from '../domain/evidence.js';
 import { describeObjective } from '../domain/objective.js';
 import { LAST_ROUND } from '../domain/rounds.js';
-import { evidenceBook } from '../game/progress.js';
+import { evidenceBook, tonight } from '../game/progress.js';
 import { currentSituation } from '../game/situation.js';
 import { t } from '../i18n/index.js';
 import { isPlayerOnPhone } from '../phone/phone-call.js';
@@ -23,13 +23,14 @@ const isSeated = () => game.mode === 'seat' || game.phase === 'seat';
 
 function goal() {
   if (isSeated()) return t('hud.inBooth');
-  return t('hud.goal');
+  if (!tonight.plan) return t('hud.goal');
+  return t(evidenceBook.isComplete ? 'hud.letThemOut' : 'hud.nightGoal');
 }
 
 function progress() {
   if (isSeated() || game.phase === 'sealed') return '';
   if (game.round === LAST_ROUND) return t('hud.lastRound');
-  return t('hud.round', { round: game.round, lights: game.lightsDone });
+  return t('hud.round', { round: game.step, lights: game.lightsDone });
 }
 
 function updateHints() {
@@ -37,8 +38,8 @@ function updateHints() {
   const canLook = isMode('play', 'seat');
   document.body.classList.toggle('lock', isPointerLocked());
   $('clickToLook').hidden = !usesMouse || isPointerLocked() || !canLook;
-  $('keysHelp').hidden = !usesMouse || !isMode('play') || game.round > 1;
-  $('keysHelp').style.opacity = game.time < 16 && game.round === 1 && !game.actionLabel ? 1 : 0;
+  $('keysHelp').hidden = !usesMouse || !isMode('play') || game.step > 1 || Boolean(tonight.plan);
+  $('keysHelp').style.opacity = game.time < 16 && game.step === 1 && !game.actionLabel ? 1 : 0;
 }
 
 export function updateHud() {

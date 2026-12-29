@@ -4,18 +4,29 @@ import { shadow } from '../actors/human.js';
 import { applyPose, caretaker, clearFigures, placeFigure } from '../actors/statues.js';
 import { clack, slam, sting } from '../audio/sounds.js';
 import { setMood, setShowerNoise, tone } from '../audio/synth.js';
+import { PI } from '../core/random.js';
 import { after, game, player, view, worry } from '../core/state.js';
 import { scheduleDisturbances } from '../disturbances/director.js';
 import { stopDisturbances } from '../disturbances/kit.js';
 import { SHOCK } from '../domain/anxiety.js';
 import { ENTRANCE_HEADINGS, ROOM, ROOM_PATHS } from '../domain/building.js';
+import { SIPS } from '../domain/equipment.js';
 import { Habits, addToTotals, emptyTotals } from '../domain/habits.js';
 import { headingTo } from '../domain/math.js';
+import { themeOf } from '../domain/night-plan.js';
 import { Recorder } from '../domain/replay.js';
 import { Crossing, repeatLine, resolveCrossing } from '../domain/room-rules.js';
-import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND, isLightOnAtStart, reflectionLag } from '../domain/rounds.js';
+import {
+  DARK_ROUND,
+  DRAINED_ROUND,
+  LAST_ROUND,
+  isLightOnAtStart,
+  reflectionLag,
+  roundCard,
+} from '../domain/rounds.js';
 import { repaintForRound } from '../graphics/print.js';
 import { resetHands } from '../hands/first-person.js';
+import { msg } from '../i18n/translator.js';
 import { stopKnocking } from '../interactions/knock.js';
 import { releaseSwitch } from '../interactions/pull-switch.js';
 import { hangUpAtOnce } from '../phone/phone-call.js';
@@ -35,7 +46,8 @@ import { switches } from '../world/switches.js';
 import { drops, hideFootprints } from '../world/traces.js';
 import { equipment, stopListening } from './calm.js';
 import { placeLostSelves } from './lost-selves.js';
-import { evidenceBook, lostSelves, memory, saveNight } from './progress.js';
+import { applyRule, hasRule } from './night-rules.js';
+import { evidenceBook, lostSelves, memory, saveNight, tonight } from './progress.js';
 import { createRoomScene } from './round-scenes.js';
 import { resetUnease } from './unease.js';
 
@@ -84,7 +96,7 @@ export function enterRoom(room) {
   const crossing = resolveCrossing({
     to: room,
     lightsDone: game.lightsDone,
-    hasLeftEvidence: evidenceBook.isMissingIn(game.lightsDone, game.round),
+    hasLeftEvidence: evidenceBook.isMissingIn(game.lightsDone, game.step),
   });
   if (crossing === Crossing.REPEAT) {
     repeatRoom(game.lightsDone);
@@ -123,6 +135,7 @@ function beginRoom(room) {
   game.scene = createRoomScene(game.round, room);
   game.scene.enter?.();
   if (room === ROOM.POOL) placeLostSelves();
+  applyRule(room);
   scheduleDisturbances(room, game.roomRepeats);
 }
 
@@ -183,18 +196,21 @@ function resetReflections() {
   view.mirrorTurnsBack = false;
 }
 
-export function beginRound(round, isFirst = false) {
+/** @param {number} step of the night, from 1 to 5 */
+export function beginRound(step, isFirst = false) {
+  const round = themeOf(tonight.plan, step);
   clearRoomEvents();
   leaveMachine();
   releaseSwitch();
   stopKnocking();
   resetHands();
   resetUnease();
-  equipment.refill();
+  equipment.refill(hasRule('tea') ? 1 : SIPS);
   stopListening();
   hangUpAtOnce();
   resetReflections();
   Object.assign(game, {
+    step,
     round,
     phase: 'walk',
     lightsDone: 0,
@@ -209,10 +225,11 @@ export function beginRound(round, isFirst = false) {
   arrangeBuilding(round);
   placeCaretaker(round);
   view.reflectionLag = reflectionLag(round);
+  view.torch = 1;
   view.keyRoom = player.room;
   view.keyLevel = 0;
   setMood(round);
-  saveNight({ round, repeats: game.repeats, recordings: game.recordings, totals: game.totals });
+  saveNight({ round: step, repeats: game.repeats, recordings: game.recordings, totals: game.totals });
   if (round === LAST_ROUND) beginLastRound();
   else {
     after(1.4, () => setDoor(0, 1));
@@ -253,17 +270,31 @@ function beginLastRound() {
   game.anxiety = 0;
   game.phase = 'booth';
   rooms[0].weld.visible = false;
-  say('round.doorIsFree', 6);
+  if (tonight.plan) {
+    // Whoever was still inside is waiting at the door, and does not turn around.
+    placeFigure(0, -0.75, 6.1, PI);
+    say(msg('night.atTheDoor', { first: tonight.plan.person.first }), 6);
+  } else say('round.doorIsFree', 6);
 }
 
-export function goToRound(round) {
+/** @param {number} step */
+function cardFor(step) {
+  if (!tonight.plan) return roundCard(step);
+  const { person } = tonight.plan;
+  return step === LAST_ROUND
+    ? { title: 'night.lastTitle', text: msg('night.lastCard', { first: person.first }) }
+    : { title: `round.title${step}`, text: `night.card${themeOf(tonight.plan, step)}` };
+}
+
+/** @param {number} step */
+export function goToRound(step) {
   game.mode = 'held';
   fadeToBlack(1);
   slam(0.9);
-  after(0.9, () => showCard(round));
+  after(0.9, () => showCard(cardFor(step)));
   after(4.6, () => {
     hideCard();
-    beginRound(round);
+    beginRound(step);
     fadeToBlack(0, 500);
     clack(0.8);
     game.mode = 'play';
@@ -274,6 +305,6 @@ export function goToRound(round) {
 
 export function endRound() {
   game.totals = addToTotals(game.totals ?? emptyTotals(), game.habits);
-  game.recordings[game.round] = game.recorder.samples;
-  goToRound(game.round + 1);
+  game.recordings[game.step] = game.recorder.samples;
+  goToRound(game.step + 1);
 }

@@ -11,6 +11,7 @@ import { findAction } from './actions.js';
 import { stopBreathing, updateBreath } from './breath.js';
 import { speakToDouble, updateTurning } from './endings.js';
 import { crossDoors, remember, walk } from './movement.js';
+import { updateRule } from './night-rules.js';
 import { updateUnease } from './unease.js';
 import { updateFigures } from './watchers.js';
 
@@ -48,6 +49,7 @@ function simulateWalk(dt, moved) {
     light: game.glow[player.room],
   });
   game.scene?.update?.(dt);
+  updateRule(dt);
   updateDouble(dt);
   if (game.phase === 'ring' && player.room === ROOM.LOBBY) ringPhone(dt);
   showAction(isMode('play') ? findAction() : null);

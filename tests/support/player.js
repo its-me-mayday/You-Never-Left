@@ -129,7 +129,7 @@ export class Player {
   evidenceHere() {
     const { game, evidenceBook, player } = this.n;
     return EVIDENCE.map((_, i) => i).filter(
-      (i) => EVIDENCE[i].room === player.room && evidenceBook.isLyingAround(i, game.round),
+      (i) => evidenceBook.layout[i].room === player.room && evidenceBook.isLyingAround(i, game.step),
     );
   }
 
@@ -225,13 +225,13 @@ export class Player {
 
   playRound(option = 0) {
     const { game } = this.n;
-    const { round } = game;
+    const { step } = game;
     for (const room of [ROOM.CHANGING, ROOM.SHOWERS, ROOM.POOL, ROOM.PUMPS]) this.playRoom(room);
     this.enter(ROOM.LOBBY);
     this.approach(-1.6, 0.2, 1.7);
     this.act('answer');
     this.listen(option);
-    this.waitUntil(() => game.round === round + 1 && game.mode === 'play', 30, `round ${round + 1}`);
+    this.waitUntil(() => game.step === step + 1 && game.mode === 'play', 30, `round ${step + 1}`);
   }
 
   /** From the title screen to the first round. */

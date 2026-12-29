@@ -65,6 +65,9 @@ export const HIDING_PLACES = Object.freeze([
   cabinet(PUMPS, 13.87, 3.75, -HALF),
 ]);
 
+/** Even a habit is not a certainty. */
+const SURPRISE = 0.6;
+
 const indexesOf = (room, isInBasin) =>
   HIDING_PLACES.map((_, i) => i).filter(
     (i) => HIDING_PLACES[i].room === room && Boolean(HIDING_PLACES[i].isInBasin) === isInBasin,
@@ -73,24 +76,34 @@ const indexesOf = (room, isInBasin) =>
 /**
  * One place for each piece of evidence, never the same twice.
  * @param {() => number} random
+ * @param {readonly { room: number, sinks?: boolean }[]} [layout] where each piece is tonight
+ * @param {Record<string, number>} [searched] how early the player opens each place, see
+ *   `search-habits.js`: what is opened first is used last
  * @returns {{ dry: number[], basin: (number | null)[] }} `basin` is for the round without water
  */
-export function hideEvidence(random) {
+export function hideEvidence(random, layout = EVIDENCE, searched = {}) {
+  const highest = Math.max(1, ...Object.values(searched));
   const free = new Map();
+  const line = (room, isInBasin) => {
+    const familiarity = new Map(
+      indexesOf(room, isInBasin).map((i) => [i, (searched[i] ?? 0) / highest + random() * SURPRISE]),
+    );
+    return shuffle([...familiarity.keys()], random).sort((a, b) => familiarity.get(b) - familiarity.get(a));
+  };
   const take = (room, isInBasin) => {
     const key = `${room}${isInBasin}`;
-    if (!free.has(key)) free.set(key, shuffle(indexesOf(room, isInBasin), random));
+    if (!free.has(key)) free.set(key, line(room, isInBasin));
     return free.get(key).pop();
   };
   return {
-    dry: EVIDENCE.map(({ room }) => take(room, false)),
-    basin: EVIDENCE.map(({ room, sinks }) => (sinks ? take(room, true) : null)),
+    dry: layout.map(({ room }) => take(room, false)),
+    basin: layout.map(({ room, sinks }) => (sinks ? take(room, true) : null)),
   };
 }
 
 /** A hiding saved by another version of the game cannot be used. */
-export const isValidHiding = (hiding) =>
-  EVIDENCE.every(({ room, sinks }, i) => {
+export const isValidHiding = (hiding, layout = EVIDENCE) =>
+  layout.every(({ room, sinks }, i) => {
     const isIn = (place, isInBasin) => indexesOf(room, isInBasin).includes(place);
     return isIn(hiding?.dry?.[i], false) && (!sinks || isIn(hiding.basin?.[i], true));
   });

@@ -162,3 +162,15 @@ test('every reaction, surreal event and way to pull a switch can be drawn', asyn
   });
   expect(errors).toEqual([]);
 });
+
+test('a night opens from the link of a friend', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/?debug&night=000-0F7&t=700');
+  await page.waitForFunction(() => globalThis.neverLeft);
+  await expect(page.locator('#nights')).toBeVisible();
+  await expect(page.locator('#code')).toHaveValue('000-0F7');
+  await page.locator('#friend button').click();
+  await expect(page.locator('#callP')).toHaveAttribute('aria-label', /000-0F7/);
+  expect(await page.evaluate(() => globalThis.neverLeft.tonight.kind)).toBe('friend');
+  expect(errors).toEqual([]);
+});

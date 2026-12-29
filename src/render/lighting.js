@@ -179,7 +179,7 @@ export function animateTorch() {
   const isOff = isMode('home', 'end', 'seat') || isWhite();
   torch.intensity = isOff
     ? 0
-    : lerp(1.7, 0.3, game.glow[player.room]) * (view.flickerLeft > 0 ? view.flicker : 1);
+    : view.torch * lerp(1.7, 0.3, game.glow[player.room]) * (view.flickerLeft > 0 ? view.flicker : 1);
   if (isMode('doc')) dimForReading();
 }
 

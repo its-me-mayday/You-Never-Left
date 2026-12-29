@@ -10,20 +10,23 @@ import { after, game, isMode, player, view } from '../core/state.js';
 import { ROOM } from '../domain/building.js';
 import { emptyTotals } from '../domain/habits.js';
 import { angleDelta, clamp, headingTo, hypot, lerp } from '../domain/math.js';
+import { tellAbout, yearsInside } from '../domain/people.js';
 import { FIRST_GREETING, GREETINGS } from '../domain/phone-dialogue.js';
 import { arrivalTrack, lastVisit, returnTrack } from '../domain/replay.js';
 import { Ending, endingTexts, reportRows } from '../domain/report.js';
 import { repaintForRound } from '../graphics/print.js';
-import { t, translator } from '../i18n/index.js';
+import { translator } from '../i18n/index.js';
 import { msg } from '../i18n/translator.js';
 import { holdHandset, phoneCall, setPhone } from '../phone/phone-call.js';
 import { effects } from '../render/post.js';
 import { startDialogue } from '../ui/dialogue.js';
+import { writeEnd, writeNightReport } from '../ui/end-screen.js';
 import { clearSpeech, fadeToBlack, glitch, say, setWhiteRound } from '../ui/messages.js';
 import { lockPointer, unlockPointer } from '../ui/pointer.js';
 import { setTitleScene } from '../ui/title.js';
 import { doors, rooms } from '../world/building.js';
-import { addEnding, evidenceBook, lostSelves, memory, saveMemory, saveNight } from './progress.js';
+import { keepResult } from './night-results.js';
+import { addEnding, evidenceBook, lostSelves, memory, saveMemory, saveNight, tonight } from './progress.js';
 
 /** The bad ending: from the booth, the player watches himself arrive on the first night. */
 export function sitInBooth() {
@@ -209,19 +212,25 @@ export function leaveBuilding() {
   });
   after(8, () => {
     view.brightness = 0;
-    startDialogue(
-      [
-        'ending.rust',
-        'ending.years',
-        'ending.whatHappened',
-        'ending.keptWalking',
-        'ending.goHome',
-        'ending.phoneBehind',
-      ],
-      () => finishGame(Ending.ESCAPED),
-    );
+    startDialogue(tonight.plan ? farewell(tonight.plan.person) : WAY_OUT, () => finishGame(Ending.ESCAPED));
   });
 }
+const WAY_OUT = [
+  'ending.rust',
+  'ending.years',
+  'ending.whatHappened',
+  'ending.keptWalking',
+  'ending.goHome',
+  'ending.phoneBehind',
+];
+/** They get out together: it is about the other one, not about the player. */
+const farewell = (person) => [
+  'ending.rust',
+  msg('night.goesOut', { first: person.first }),
+  msg('night.yearsInside', { count: yearsInside(person) }),
+  tellAbout(person, 'fate'),
+  'night.lightAgain',
+];
 function finishGame(ending) {
   const hasEscaped = ending === Ending.ESCAPED;
   game.mode = 'end';
@@ -233,6 +242,7 @@ function finishGame(ending) {
   unlockPointer();
   unmuffle(1);
   rememberNight(ending);
+  if (tonight.plan) keepResult();
   if (hasEscaped) lostSelves.release();
   writeReport(ending);
   $('menuB').hidden = $('dot').hidden = true;
@@ -243,35 +253,43 @@ function finishGame(ending) {
 }
 
 const LONGEST_WALK = 400;
+/** Where the double shows what the player did, see `round-scenes.js`. */
+const ROOMS_OF_THE_DOUBLE = [ROOM.CHANGING, ROOM.POOL];
 
 /** The next night begins with what was said, and with the walk of this one. */
 function rememberNight(ending) {
   memory.nights++;
   memory.poolWalk = lastVisit(game.recordings[1], ROOM.POOL).slice(-LONGEST_WALK);
+  memory.route = ROOMS_OF_THE_DOUBLE.flatMap((room) =>
+    lastVisit(game.recordings[1], room).slice(-LONGEST_WALK),
+  );
   saveMemory();
   saveNight(null);
-  addEnding(ending);
+  if (!tonight.plan) addEnding(ending);
 }
 
 let shownEnding = null;
 
-function writeReport(ending) {
-  shownEnding = ending;
-  const { title, text } = endingTexts(ending);
-  const rows = reportRows({
+const rowsOf = (ending) =>
+  reportRows({
     ending,
     totals: game.totals ?? emptyTotals(),
     evidenceCount: evidenceBook.count,
     repeats: game.repeats,
   });
-  const cell = (tag, content) => {
-    const element = document.createElement(tag);
-    element.textContent = t(content);
-    return element;
-  };
-  $('endT').textContent = t(title);
-  $('stats').replaceChildren(...rows.flatMap(([label, value]) => [cell('dt', label), cell('dd', value)]));
-  $('endV').textContent = t(msg(text, { line: msg(memory.greeting ?? FIRST_GREETING) }));
+
+function writeReport(ending) {
+  shownEnding = ending;
+  if (tonight.plan) {
+    writeNightReport(rowsOf(ending));
+    return;
+  }
+  const { title, text } = endingTexts(ending);
+  writeEnd({
+    title,
+    rows: rowsOf(ending),
+    text: msg(text, { line: msg(memory.greeting ?? FIRST_GREETING) }),
+  });
 }
 
 translator.onChange(() => shownEnding && isMode('end') && writeReport(shownEnding));

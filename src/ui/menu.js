@@ -4,6 +4,7 @@ import { $ } from '../core/dom.js';
 import { changeSetting, settings } from '../core/settings.js';
 import { game, isMode } from '../core/state.js';
 import { describeObjective } from '../domain/objective.js';
+import { tonight } from '../game/progress.js';
 import { currentSituation } from '../game/situation.js';
 import { changeLanguage, languageName, t, translatePage, translator } from '../i18n/index.js';
 import { resetDetail, resize } from '../render/renderer.js';
@@ -23,10 +24,11 @@ function whereNow() {
   if (modeBeforePause === 'home') return '';
   if (modeBeforePause === 'seat' || game.phase === 'seat') return t('menu.whereSeated');
   const objective = t(describeObjective(currentSituation()));
-  return t('menu.whereNow', {
-    round: game.round,
+  const now = t('menu.whereNow', {
+    round: game.step,
     objective: objective[0].toLowerCase() + objective.slice(1),
   });
+  return tonight.plan ? `${now} ${t(`night.rule.${tonight.plan.rule}`)}` : now;
 }
 
 function open(from) {

@@ -14,7 +14,7 @@ import { fearLevel } from '../../src/domain/fear.js';
 import { addToTotals, emptyTotals, Habits, longestStop, longestStopsIn } from '../../src/domain/habits.js';
 import { HIDING_PLACES, hideEvidence, isValidHiding } from '../../src/domain/hiding-places.js';
 import { BREATH_RELIEF, Breathing } from '../../src/domain/breathing.js';
-import { composeTape } from '../../src/domain/tape-music.js';
+import { composeTape, SONGS } from '../../src/domain/tape-music.js';
 import { Weighted, portion, smootherstep, throughPoints } from '../../src/domain/math.js';
 import { Mode, ModeMachine } from '../../src/domain/mode-machine.js';
 import { followVelocity } from '../../src/domain/movement.js';
@@ -378,18 +378,22 @@ describe('weight', () => {
 
 describe('the music on the tape', () => {
   const tape = (seed, seconds = 38) => composeTape(seconds, seededRandom(seed * 7919191));
-  it('is long enough, with every instrument, in tune', () => {
-    for (let seed = 1; seed < 40; seed++) {
-      const notes = tape(seed);
-      const end = Math.max(...notes.map(({ at, seconds }) => at + seconds));
-      expect(end).toBeGreaterThanOrEqual(38);
-      expect(new Set(notes.map(({ voice }) => voice))).toEqual(
-        new Set(['pad', 'bass', 'hat', 'kick', 'snare', 'lead']),
+  it.each(SONGS)('is long enough and in tune: %s', (id) => {
+    for (let seed = 1; seed < 25; seed++) {
+      const song = composeTape(38, seededRandom(seed * 7919191), id);
+      expect(song.id).toBe(id);
+      expect(Math.max(...song.notes.map(({ at, seconds }) => at + seconds))).toBeGreaterThanOrEqual(38);
+      expect(
+        song.notes.every(({ at, seconds, note }) => at >= 0 && seconds > 0 && note > 30 && note < 100),
+      ).toBe(true);
+      // White keys only, moved up or down all together: nothing can sound out of key.
+      const drums = ['kick', 'rim', 'clap', 'hat'];
+      const tones = new Set(
+        song.notes.flatMap(({ voice, note }) => (drums.includes(voice) ? [] : [note % 12])),
       );
-      expect(notes.every(({ at, seconds }) => at >= 0 && seconds > 0)).toBe(true);
-      const lead = notes.filter(({ voice }) => voice === 'lead').map(({ note }) => note);
-      expect(Math.min(...lead)).toBeGreaterThan(60);
-      expect(Math.max(...lead)).toBeLessThan(92);
+      const isOneKey = (key) =>
+        [...tones].every((tone) => [0, 2, 4, 5, 7, 9, 11].includes((tone - key + 12) % 12));
+      expect(Array.from({ length: 12 }, (_, key) => key).some(isOneKey)).toBe(true);
     }
   });
   it('is never the same song', () => {

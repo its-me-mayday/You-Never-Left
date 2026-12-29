@@ -8,6 +8,10 @@ import { LAST_ROUND } from '../domain/rounds.js';
 import { runSurreal } from '../surreal/director.js';
 import { breathing } from './breath.js';
 import { listen, stopListening } from './calm.js';
+import { hasRule } from './night-rules.js';
+
+/** On some nights the player is easily scared. */
+const nerves = () => (hasRule('nerves') ? 2.2 : 1);
 
 let wait = 0;
 let isSurrealNext = true;
@@ -22,7 +26,7 @@ export function updateUnease(dt, isWatchingSomeone) {
   worry(-listen(dt));
   if (player.room === ROOM.LOBBY || game.isSheltered) return;
   if (breathing.isActive) return;
-  worry(anxietyRate({ round: game.round, light: game.glow[player.room], isWatchingSomeone }) * dt);
+  worry(nerves() * anxietyRate({ round: game.step, light: game.glow[player.room], isWatchingSomeone }) * dt);
   disturb(dt);
 }
 

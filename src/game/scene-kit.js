@@ -5,11 +5,13 @@ import { game, player } from '../core/state.js';
 import { longestStopsIn } from '../domain/habits.js';
 import { headingTo, hypot } from '../domain/math.js';
 import { drops } from '../world/traces.js';
+import { memory, tonight } from './progress.js';
 
 /** Showers are numbered from the door, starting at 0. */
 export const turnOnShowers = (...showers) => showers.forEach((shower) => (drops.on |= 1 << shower));
 
-export const firstRecording = () => game.recordings[1] ?? null;
+/** After the first night, the double walks as the player did the night before. */
+export const firstRecording = () => (tonight.plan && memory.route) || (game.recordings[1] ?? null);
 
 const CROWD_POSES = [1, 2, 4, 0, 3];
 const MAX_CROWD = 6;

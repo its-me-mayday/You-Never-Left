@@ -51,6 +51,7 @@ function writeTitle() {
   const seen = endingsSeen();
   $('resume').hidden = !(night && night.round > 1);
   if (night) $('resume').textContent = t('page.resumeFrom', { round: night.round });
+  $('nights').hidden = true;
   $('start').dataset.i18n = 'page.newGame';
   $('start').textContent = t('page.newGame');
   $('memo').textContent = seen ? t('page.endingsSeen', { count: seen }) : '';

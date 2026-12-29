@@ -14,7 +14,7 @@ import { isReacting } from '../interactions/kit.js';
 import { startleFrom } from '../interactions/startle.js';
 import { say } from '../ui/messages.js';
 import { stashes } from '../world/stashes.js';
-import { evidenceBook, hiding } from './progress.js';
+import { evidenceBook, hiding, searches } from './progress.js';
 import { distanceTo } from './situation.js';
 
 const REACH = 1.75;
@@ -41,7 +41,7 @@ export const evidenceAt = (evidence) => HIDING_PLACES[placeOf(evidence)].at;
 /** It can be seen only once what hides it is open. */
 export function isUncovered(evidence) {
   // While the water comes back, what was on the bottom is on its way to the edge.
-  if (EVIDENCE[evidence].sinks && view.underwater) return false;
+  if (evidenceBook.layout[evidence].sinks && view.underwater) return false;
   return stashes[placeOf(evidence)].isOpen();
 }
 
@@ -68,13 +68,14 @@ export function findStash() {
 export function openStash(index) {
   const place = HIDING_PLACES[index];
   const [x, , z] = place.at;
+  searches.add(index);
   stashes[index].open();
   if (place.kind === 'towel') hiss(900, 0.8, 0.25, 0.2, 0, 0.3);
   else {
     clack(0.4);
     creak(spatial(x, z).pan);
   }
-  const isHere = EVIDENCE.some((_, i) => evidenceBook.isLyingAround(i, game.round) && placeOf(i) === index);
+  const isHere = EVIDENCE.some((_, i) => evidenceBook.isLyingAround(i, game.step) && placeOf(i) === index);
   if (isHere) return;
   worry(SHOCK.empty);
   if (!game.isSheltered && game.anxiety > SURREAL_LEVEL && random() < STARTLE_CHANCE && !isReacting()) {

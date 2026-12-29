@@ -14,7 +14,7 @@ import { breathing } from './game/breath.js';
 import { equipment, useItem } from './game/calm.js';
 import { closeDocument, collectEvidence } from './game/evidence-search.js';
 import { canStandAt, keys } from './game/movement.js';
-import { evidenceBook, hiding, lostSelves, memory } from './game/progress.js';
+import { evidenceBook, hiding, lostSelves, memory, tonight } from './game/progress.js';
 import { beginRound, enterRoom } from './game/rounds.js';
 import { evidenceAt, placeOf } from './game/search.js';
 import { handLooksBack, handsInView, hideFromMirrors } from './hands/first-person.js';
@@ -86,6 +86,7 @@ export function exposeDebug(tick) {
       stashes,
       placeOf,
       hiding,
+      tonight,
       HIDING_PLACES,
       equipment,
       breathing,

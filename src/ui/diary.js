@@ -1,6 +1,7 @@
 /** The diary in the pause menu: one page for each piece of evidence. */
 import { $ } from '../core/dom.js';
 import { EVIDENCE } from '../domain/evidence.js';
+import { documentTonight } from '../game/evidence-search.js';
 import { evidenceBook } from '../game/progress.js';
 import { t } from '../i18n/index.js';
 import { tastedCount } from '../vending/machine.js';
@@ -16,7 +17,7 @@ const line = (text, { tag = 'span', isFaint = false } = {}) => {
 function page({ id }, index) {
   const number = index + 1;
   return evidenceBook.has(index)
-    ? line(t('diary.page', { number, text: t(`evidence.${id}.diary`) }))
+    ? line(t('diary.page', { number, text: t(documentTonight(id).diary) }))
     : line(t('diary.missing', { number }), { isFaint: true });
 }
 

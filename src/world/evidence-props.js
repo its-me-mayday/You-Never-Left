@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { random } from '../core/random.js';
 import { EVIDENCE } from '../domain/evidence.js';
-import { paintedTexture } from '../graphics/print.js';
+import { dateOf, paperAbout } from '../domain/people.js';
+import { tonight } from '../game/progress.js';
+import { roundTexture } from '../graphics/print.js';
 import { tLines } from '../i18n/index.js';
 import { scene } from '../render/renderer.js';
 import { addMesh } from './primitives.js';
@@ -37,7 +39,7 @@ export const evidenceProps = EVIDENCE.map(({ id }) => {
     addMesh(g, new THREE.BoxGeometry(0.05, 0.018, 0.016), m, 0.024, -0.1, 0, false);
     addMesh(g, new THREE.BoxGeometry(0.04, 0.018, 0.016), m, 0.02, -0.065, 0, false);
   } else {
-    const t = paintedTexture(128, Math.round((128 * h) / w), (c, W, H) => {
+    const t = roundTexture(128, Math.round((128 * h) / w), (c, W, H) => {
       c.fillStyle = id === 'tape' ? '#18181c' : '#cfc6a4';
       c.fillRect(0, 0, W, H);
       if (id === 'polaroid') {
@@ -71,7 +73,7 @@ export const evidenceProps = EVIDENCE.map(({ id }) => {
         c.arc(88, 46, 11, 0, 7);
         c.fill();
         c.font = '15px VT323,monospace';
-        c.fillText('28/12 23:34', 24, 25);
+        c.fillText(tonight.plan ? dateOf(tonight.plan.person) : '28/12 23:34', 24, 25);
       } else if (id === 'watch') {
         c.fillStyle = '#dfe6dc';
         c.beginPath();
@@ -92,7 +94,7 @@ export const evidenceProps = EVIDENCE.map(({ id }) => {
         c.strokeRect(5, 5, W - 10, H - 10);
         c.fillStyle = '#241c18';
         c.textAlign = 'center';
-        const paper = tLines(`evidence.${id}.paper`);
+        const paper = tLines(tonight.plan ? paperAbout(tonight.plan.person, id) : `evidence.${id}.paper`);
         const n = paper.length;
         paper.forEach((x, k) => {
           c.font = `${k ? 17 : 25}px VT323,monospace`;

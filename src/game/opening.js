@@ -4,6 +4,9 @@ import { setMood, startAudio } from '../audio/synth.js';
 import { $, isTouch } from '../core/dom.js';
 import { after, game, player } from '../core/state.js';
 import { ROOM } from '../domain/building.js';
+import { HIDING_PLACES } from '../domain/hiding-places.js';
+import { roundCard } from '../domain/rounds.js';
+import { favouriteKind } from '../domain/search-habits.js';
 import { effects } from '../render/post.js';
 import { hideCard, showCard } from '../ui/card.js';
 import { startDialogue } from '../ui/dialogue.js';
@@ -11,19 +14,29 @@ import { fadeToBlack, say } from '../ui/messages.js';
 import { enterFullscreen, lockPointer } from '../ui/pointer.js';
 import { goToTitle } from '../ui/title.js';
 import { rooms } from '../world/building.js';
-import { evidenceBook, hiding, loadNight, saveEvidence, saveNight } from './progress.js';
+import { nightName } from './night-name.js';
+import {
+  evidenceBook,
+  hiding,
+  loadNight,
+  saveEvidence,
+  saveNight,
+  searches,
+  setTonight,
+  tonight,
+} from './progress.js';
 import { beginRound } from './rounds.js';
 
 const INTRO = ['intro.lastNight', 'intro.lastRound'];
 const STUCK = ['intro.stuck', 'intro.shout', 'intro.nobodyKnows', 'intro.anotherWay'];
 const START = { x: -1.5, y: 0, yaw: 0, pitch: 0, room: ROOM.LOBBY };
 
-/** @param {ReturnType<typeof loadNight>} night a saved night, or null to begin a new one */
-export function startGame(night) {
+/** @param {ReturnType<typeof loadNight>} night a saved night, or null for one that begins now */
+function startGame(night) {
   startAudio();
   if (!isTouch) enterFullscreen();
   lockPointer();
-  $('home').hidden = $('end').hidden = true;
+  $('home').hidden = $('end').hidden = $('nights').hidden = true;
   $('menuB').hidden = $('dot').hidden = false;
   Object.assign(player, START, { z: 5.8 });
   Object.assign(game, {
@@ -38,11 +51,43 @@ export function startGame(night) {
   if (night) resumeNight(night);
   else {
     evidenceBook.reset();
+    searches.beginNight();
     hiding.renew();
     saveEvidence();
     saveNight(null);
-    startDialogue(INTRO, beginAtSealedDoor);
+    if (tonight.plan) beginAnotherNight();
+    else startDialogue(INTRO, beginAtSealedDoor);
   }
+}
+
+function startStory() {
+  setTonight('story');
+  startGame(null);
+}
+
+/** @param {'next' | 'daily' | 'friend'} kind */
+export function startNight(kind, seed) {
+  setTonight(kind, seed);
+  startGame(null);
+}
+
+/** Nobody welds the door again: it has been shut for years. */
+function beginAnotherNight() {
+  const { rule, order } = tonight.plan;
+  const habit = tonight.kind === 'next' && favouriteKind(searches.weights, HIDING_PLACES);
+  const learned = habit ? [`night.learned.${habit}`] : [];
+  startDialogue([nightName(), 'night.someone', `night.rule.${rule}`, ...learned], () => {
+    game.mode = 'held';
+    rooms[0].weld.visible = true;
+    showCard({ title: 'round.title1', text: `night.card${order[0]}` });
+    after(3.6, () => {
+      hideCard();
+      beginRound(1);
+      fadeToBlack(0, 900);
+      game.mode = 'play';
+      lockPointer();
+    });
+  });
 }
 
 function resumeNight({ round }) {
@@ -80,7 +125,7 @@ export function tryLockedDoor() {
 function beginFirstRound() {
   game.mode = 'held';
   fadeToBlack(1, 500);
-  after(0.6, () => showCard(1));
+  after(0.6, () => showCard(roundCard(1)));
   after(4.4, () => {
     hideCard();
     Object.assign(player, START, { z: 5.4 });
@@ -90,7 +135,11 @@ function beginFirstRound() {
   });
 }
 
-$('start').onclick = () => startGame(null);
-$('again').onclick = () => startGame(null);
-$('resume').onclick = () => startGame(loadNight());
+$('start').onclick = startStory;
+$('again').onclick = startStory;
+$('resume').onclick = () => {
+  const night = loadNight();
+  setTonight(night.kind ?? 'story', night.seed);
+  startGame(night);
+};
 $('titolo').onclick = goToTitle;

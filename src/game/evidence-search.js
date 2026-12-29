@@ -3,16 +3,18 @@ import { tone } from '../audio/synth.js';
 import { $, isTouch } from '../core/dom.js';
 import { game, isMode } from '../core/state.js';
 import { EVIDENCE } from '../domain/evidence.js';
+import { documentAbout } from '../domain/people.js';
 import { LAST_ROUND } from '../domain/rounds.js';
 import { t } from '../i18n/index.js';
+import { msg } from '../i18n/translator.js';
 import { clearSpeech, murmur } from '../ui/messages.js';
-import { evidenceBook, saveEvidence } from './progress.js';
+import { evidenceBook, saveEvidence, tonight } from './progress.js';
 import { isUncovered } from './search.js';
 
 export const isEvidenceVisible = (index) =>
   !isMode('home', 'end') &&
   game.round < LAST_ROUND &&
-  evidenceBook.isLyingAround(index, game.round) &&
+  evidenceBook.isLyingAround(index, game.step) &&
   isUncovered(index);
 
 export function collectEvidence(index) {
@@ -31,14 +33,22 @@ export function collectEvidence(index) {
   if (id === 'tape') murmur('whisper.stillHere', 0.3);
 }
 
+const documentOfStory = (id) => ({ text: `evidence.${id}.text`, diary: `evidence.${id}.diary` });
+
+/** What a piece of evidence says, tonight. */
+export const documentTonight = (id) =>
+  tonight.plan ? documentAbout(tonight.plan.person, id) : documentOfStory(id);
+
 function writeDocument() {
   const { id } = EVIDENCE[game.openEvidence];
+  const { person } = tonight.plan ?? {};
+  const { text, diary } = documentTonight(id);
   const progress = evidenceBook.isComplete
-    ? t('evidence.complete')
+    ? t(person ? msg('night.complete', { first: person.first }) : 'evidence.complete')
     : t('evidence.progress', { found: evidenceBook.count, total: EVIDENCE.length });
   $('docN').textContent = t('evidence.found', { name: t(`evidence.${id}.name`) });
-  $('docT').textContent = t(`evidence.${id}.text`);
-  $('docM').textContent = t(`evidence.${id}.diary`);
+  $('docT').textContent = t(text);
+  $('docM').textContent = t(diary);
   $('docC').textContent = `${progress} ${t(isTouch ? 'evidence.tapToContinue' : 'evidence.pressToContinue')}`;
 }
 

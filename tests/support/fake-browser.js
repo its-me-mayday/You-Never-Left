@@ -67,6 +67,7 @@ export class FakeAudioContext {
   createConstantSource = () => this.#node('offset');
   createBiquadFilter = () => this.#node('frequency', 'Q');
   createBufferSource = () => this.#node();
+  createDelay = () => this.#node('delayTime');
   createConvolver = () => this.#node();
   createStereoPanner = () => this.#node('pan');
   createDynamicsCompressor = () => this.#node('threshold');

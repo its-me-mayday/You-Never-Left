@@ -40,7 +40,26 @@ no recordings.
 - **You cannot lose.** Leave a room without its evidence, and the door leads back into the same room.
 - **The game watches you.** It records how you walk, where you stop and when you turn around, and uses it.
 
-There are two endings, seventeen objects that react, twelve things that can come out of the vending machine
+### The other nights
+
+The first night is a story. After it the pool never runs out of nights, and each one is a six-character code.
+
+```mermaid
+flowchart LR
+  code["7K3-Q0M"] --> seed["Seeded generator"]
+  seed --> order["Order of the rounds"]
+  seed --> rule["One rule of eight"]
+  seed --> person["Someone who never got out"]
+  seed --> layout["Evidence: rooms and rounds"]
+  habits["Where you look first"] -. "only in your own nights" .-> hiding["Hiding places"]
+  layout --> hiding
+```
+
+- **Your next night** avoids the last rule and the last first round, and hides things where you do not look.
+- **The night of the day** and **a friend's code** ignore your habits, so that everyone plays the same night.
+- **The person** has a name, a trade, a year, a habit, a reason and a voice, told by eight documents and four calls.
+
+There are two endings to the story, seventeen objects that react, twelve things that can come out of the vending machine
 and twenty that can happen while you are busy.
 
 | | Computer | Phone |
@@ -207,6 +226,7 @@ make sure that it can always be finished.
 | Memento | [`domain/replay.js`](src/domain/replay.js) | A walk is recorded, saved, and walked again by the double |
 | Shuffle bag | [`domain/shuffle-bag.js`](src/domain/shuffle-bag.js) | Nothing repeats until everything has happened |
 | Scheduler | [`domain/scheduler.js`](src/domain/scheduler.js) | Timers follow the time of the game, so pausing just works |
+| Procedural generation | [`domain/night-plan.js`](src/domain/night-plan.js), [`domain/people.js`](src/domain/people.js) | A number is enough to save, share and test a whole night |
 | Repository | [`game/progress.js`](src/game/progress.js), [`domain/storage.js`](src/domain/storage.js) | Saving works, or falls back to memory without anyone noticing |
 | Observer | [`i18n/translator.js`](src/i18n/translator.js) | Signs and posters are repainted when the language changes |
 
@@ -214,8 +234,8 @@ make sure that it can always be finished.
 
 - **Bodies** are distance fields turned into meshes when the game loads, with one skeleton for everyone who walks.
 - **Signs and posters** are painted on canvases, with dirt and folds, in the current language and round.
-- **Sound** is oscillators and filtered noise. The tape gets a new song each time: chords, a rhythm and a melody
-  that come from [`domain/tape-music.js`](src/domain/tape-music.js).
+- **Sound** is oscillators and filtered noise. The mixtape has four styles, and in each one
+  chords, rhythm and melody are new every time: they come from [`domain/tape-music.js`](src/domain/tape-music.js).
 - **The picture** goes through a mirror pass, ghosting, bloom and the faults of a 1997 videotape.
 - **Still parts** of the same material are joined and drawn in one call.
 

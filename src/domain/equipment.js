@@ -19,8 +19,8 @@ export class Equipment {
     this.isPlaying = false;
   }
 
-  refill() {
-    this.sips = SIPS;
+  refill(sips = SIPS) {
+    this.sips = sips;
   }
 
   /** @returns {number} how much anxiety goes away */

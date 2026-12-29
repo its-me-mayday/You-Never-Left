@@ -4,6 +4,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/). Versions before 2.0.0 were given their numbers afterwards, from
 the history of the repository.
 
+## [2.4.0] - 2026-12-29
+
+### Added
+
+- Other nights, without end. Each one is drawn from a number: the order of the rounds, where the evidence is,
+  a rule such as a torch that runs down or a mirror that lies, and someone who never got out.
+- Eight documents and four phone calls about whoever is inside that night, who waits at the door in the last round.
+- The pool learns: it hides less where you look first, and the double walks the way you did the night before.
+- The night of the day, the same for everyone, and codes and links to challenge a friend.
+- An archive of who got out, with ten trades and eight rules to complete.
+
+### Changed
+
+- The Walkman plays a mixtape of four styles, with an electric piano, a music box, strings and tape echo.
+
 ## [2.3.0] - 2026-12-29
 
 ### Added

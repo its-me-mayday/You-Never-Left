@@ -4,11 +4,12 @@
  */
 import { hideDouble } from '../actors/double.js';
 import { clack } from '../audio/sounds.js';
+import { random } from '../core/random.js';
 import { game, player, worry } from '../core/state.js';
 import { SHOCK } from '../domain/anxiety.js';
 import { ROOM } from '../domain/building.js';
-import { EVIDENCE } from '../domain/evidence.js';
 import { HIDING_PLACES } from '../domain/hiding-places.js';
+import { nightCall } from '../domain/night-calls.js';
 import { phoneDialogue } from '../domain/phone-dialogue.js';
 import { DARK_ROUND, DRAINED_ROUND, LAST_ROUND } from '../domain/rounds.js';
 import { reachFor } from '../hands/first-person.js';
@@ -24,7 +25,7 @@ import { leaveBuilding, sitInBooth } from './endings.js';
 import { collectEvidence, isEvidenceVisible } from './evidence-search.js';
 import { findExaminable } from './examinables.js';
 import { tryLockedDoor } from './opening.js';
-import { lostSelves, memory } from './progress.js';
+import { evidenceBook, lostSelves, memory, tonight } from './progress.js';
 import { endRound } from './rounds.js';
 import { evidenceAt, findStash, openStash } from './search.js';
 import { canSee, distanceTo, isDoubleAhead } from './situation.js';
@@ -32,7 +33,7 @@ import { canSee, distanceTo, isDoubleAhead } from './situation.js';
 const offer = (label, run) => ({ label: `action.${label}`, run });
 
 function pickUpEvidence() {
-  const index = EVIDENCE.findIndex((item, i) => {
+  const index = evidenceBook.layout.findIndex((item, i) => {
     if (item.room !== player.room || !isEvidenceVisible(i)) return false;
     const [x, y, z] = evidenceAt(i);
     return distanceTo(x, z) < 1.75 && Math.abs(y - player.y) < 2.1 && canSee(x, y, z, 0.6);
@@ -55,15 +56,15 @@ const answer = () =>
   player.room === ROOM.LOBBY &&
   distanceTo(-1.6, 0.2) < 1.9 &&
   offer('answer', () => {
-    const { habits, round } = game;
-    answerPhone(
-      phoneDialogue(round, { habits, greeting: memory.greeting, lostSelves: lostSelves.count }),
-      endRound,
-    );
+    const { habits, step } = game;
+    const call = tonight.plan
+      ? nightCall(step, { person: tonight.plan.person, habits, random })
+      : phoneDialogue(step, { habits, greeting: memory.greeting, lostSelves: lostSelves.count });
+    answerPhone(call, endRound);
   });
 
 const stayInBooth = () =>
-  game.phase === 'booth' && distanceTo(3.2, 2.9) < 1.7 && offer('stayInBooth', sitInBooth);
+  game.phase === 'booth' && !tonight.plan && distanceTo(3.2, 2.9) < 1.7 && offer('stayInBooth', sitInBooth);
 
 function useSwitch() {
   const { room } = player;

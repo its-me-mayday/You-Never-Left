@@ -11,6 +11,7 @@ import { snapVertices } from './render/vertex-jitter.js';
 import { updateBreathBubble } from './ui/breath-bubble.js';
 import { updateHud } from './ui/hud.js';
 import { listenToInput } from './ui/input.js';
+import { openFriendsLink } from './ui/nights.js';
 import { goToTitle } from './ui/title.js';
 import { buildWorld } from './world/build.js';
 
@@ -56,5 +57,6 @@ listenToInput();
 document.body.classList.toggle('mouse', !isTouch);
 $('boot').addEventListener('animationend', ({ target }) => target.remove());
 goToTitle();
+openFriendsLink();
 exposeDebug(tick);
 requestAnimationFrame(loop);

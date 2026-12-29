@@ -13,5 +13,5 @@ const REFLECTION_LAG = [0, 0, 0.7, 1.1, 0.3, 0];
 export const reflectionLag = (round) => REFLECTION_LAG[round];
 export const isLightOnAtStart = (round, room) => round !== DARK_ROUND || room === 0;
 
-/** What the card between two rounds says. */
+/** What the card between two rounds of the first night says. */
 export const roundCard = (round) => ({ title: `round.title${round}`, text: `round.card${round}` });

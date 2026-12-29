@@ -47,6 +47,8 @@ export const EVIDENCE = Object.freeze([
 
 export class EvidenceBook {
   #found;
+  /** Room and round of each piece tonight. */
+  layout = EVIDENCE;
 
   /** @param {Iterable<number>} [found] indexes into EVIDENCE */
   constructor(found = []) {
@@ -84,10 +86,10 @@ export class EvidenceBook {
 
   /** Something that can already be found in `room` is still there. */
   isMissingIn(room, round) {
-    return EVIDENCE.some((item, i) => item.room === room && item.round <= round && !this.has(i));
+    return this.layout.some((item, i) => item.room === room && item.round <= round && !this.has(i));
   }
 
   isLyingAround(index, round) {
-    return EVIDENCE[index].round <= round && !this.has(index);
+    return this.layout[index].round <= round && !this.has(index);
   }
 }

@@ -24,6 +24,9 @@ export const game = {
   },
   /** What is going on: 'walk', 'sealed', 'ring', 'booth', 'seat', 'ringForDouble', 'dial' or ''. */
   phase: '',
+  /** How far the night is, from 1 to 5. */
+  step: 1,
+  /** What this round is like, see `domain/rounds.js`. In the first night it is the same as `step`. */
   round: 1,
   /** Lights dealt with in this round; also the number of the last finished room. */
   lightsDone: 0,
@@ -103,6 +106,8 @@ export const view = {
   /** How much the room leans, in radians. */
   tilt: 0,
   underwater: 0,
+  /** How much is left in the torch. */
+  torch: 1,
   reflectionLag: 0,
   watchersOnShore: false,
   mirrorTurnsBack: false,

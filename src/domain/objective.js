@@ -12,6 +12,7 @@ const NEXT_ROOM = ['goToChanging', 'goToShowers', 'goToPool', 'goToPumps'];
  * @property {number} room
  * @property {number} lightsDone
  * @property {boolean} isEvidenceHere still to be found in this room
+ * @property {boolean} [isGenerated] after the first night
  * @property {boolean} isDoubleAhead the double is walking in front of the player
  */
 
@@ -24,7 +25,7 @@ function objectiveKey(s) {
   if (s.phase === 'sealed') return 'trySealedDoor';
   if (s.isSeated) return s.phase === 'dial' ? 'speak' : 'watch';
   if (s.phase === 'ring') return 'answer';
-  if (s.phase === 'booth') return 'leaveOrStay';
+  if (s.phase === 'booth') return s.isGenerated ? 'openForThem' : 'leaveOrStay';
   if (s.room === ROOM.LOBBY) return s.lightsDone < LIGHTS_IN_A_ROUND ? 'goToChanging' : 'backToLobby';
   if (s.isEvidenceHere && s.room >= s.lightsDone) return searchKey(s);
   if (s.lightsDone >= LIGHTS_IN_A_ROUND) return 'backToLobby';

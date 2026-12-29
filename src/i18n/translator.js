@@ -54,13 +54,19 @@ export class Translator {
     let entry = this.#entry(key);
     if (typeof entry === 'object') entry = entry[this.#pluralForm(values.count)] ?? entry.other;
     if (typeof entry !== 'string') throw new Error(`Not a text: ${key}`);
-    return entry.replace(/\{(\w+)\}/g, (_, name) => this.#value(values[name], name, key));
+    return this.#fill(entry, values, key);
+  }
+
+  #fill(text, values, key) {
+    return text.replace(/\{(\w+)\}/g, (_, name) => this.#value(values[name], name, key));
   }
 
   /** The lines of a text that is painted on more than one line. */
-  lines(key) {
+  lines(message) {
+    const { key, params = {} } = typeof message === 'string' ? { key: message } : message;
     const entry = this.#entry(key);
-    return Array.isArray(entry) ? entry : [this.text(key)];
+    if (!Array.isArray(entry)) return [this.text(message)];
+    return entry.map((line) => this.#fill(line, params, key));
   }
 
   #entry(key) {
