@@ -1,17 +1,14 @@
 <div align="center">
 
-<img src="docs/title.jpg" alt="Title screen: You Never Left, over a dark indoor pool" width="860">
+<a href="https://mayday-gaming.github.io/You-Never-Left/"><img src="docs/title.jpg" alt="Title screen: You Never Left, over a dark indoor pool" width="860"></a>
 
 # You Never Left
 
-A first-person psychological horror game that runs in the browser.
+**A first-person psychological horror game that runs in the browser.**
 
-**[▶ Play](https://its-me-mayday.github.io/You-Never-Left/)**
+[![Play in your browser](https://img.shields.io/badge/▶_play-in_your_browser-c8301c?style=for-the-badge)](https://mayday-gaming.github.io/You-Never-Left/)
 
-[![check](https://github.com/its-me-mayday/You-Never-Left/actions/workflows/check.yml/badge.svg)](https://github.com/its-me-mayday/You-Never-Left/actions/workflows/check.yml)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-d7e85a.svg)](LICENSE)
-![build step: none](https://img.shields.io/badge/build_step-none-3f8f88.svg)
-![languages: IT, EN](https://img.shields.io/badge/languages-IT_|_EN-c8301c.svg)
+![version: 2.4.0](https://img.shields.io/badge/version-2.4.0-3f8f88) ![platform: phone + desktop](https://img.shields.io/badge/platform-phone_+_desktop-555) ![languages: IT | EN](https://img.shields.io/badge/languages-IT_|_EN-555) ![build step: none](https://img.shields.io/badge/build_step-none-555) [![licence: MIT](https://img.shields.io/badge/licence-MIT-34476e)](LICENSE)
 
 </div>
 
@@ -282,3 +279,11 @@ All of them run on every push. Overall coverage has to stay above 98% of stateme
 - [Authors](AUTHORS.md): who made this, and the work of others it stands on
 - [Licence](LICENSE): MIT for the game. [Three.js](vendor/LICENSE-three.txt) is MIT, the
   [fonts](assets/fonts/OFL.txt) are under the SIL Open Font License
+
+---
+
+<div align="center">
+
+<sub>Part of <a href="https://mayday-gaming.github.io/"><b>Mayday Gaming</b></a>, hand-made games that run in the browser · made by <a href="https://github.com/its-me-mayday">Luca Maggio</a></sub>
+
+</div>
